@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>CYP135 課程報名 V8.50</title>
+  <title>CYP135 課程報名 V8.51</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#114D39">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -329,12 +329,12 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
 .bus-group{margin-top:10px}
 .stop-list{display:flex;flex-direction:column;gap:6px}
 .bus-flock{margin-top:14px}
-.bus-flock-head{display:flex;flex-direction:column;gap:4px;padding:10px 14px;border-radius:12px;
-  background:linear-gradient(135deg,#1d4e35,#296545);color:#fff;box-shadow:0 2px 8px rgba(29,78,53,.14)}
-.bus-flock-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.bus-flock-name{font-weight:900;font-size:16px;letter-spacing:.03em;white-space:nowrap;flex-shrink:0}
-.bus-flock-amount{font-size:15px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums;color:#f3f9d2}
-.bus-flock-count{font-size:12px;font-weight:600;opacity:.88;letter-spacing:.02em}
+.bus-flock-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:11px;
+  background:linear-gradient(135deg,#1d4e35,#296545);color:#fff;box-shadow:0 2px 6px rgba(29,78,53,.12)}
+.bus-flock-name{font-weight:900;font-size:15px;letter-spacing:.02em;white-space:nowrap;flex-shrink:0}
+.bus-flock-right{display:flex;align-items:baseline;gap:8px;margin-left:auto;white-space:nowrap;min-width:0}
+.bus-flock-count{font-size:11.5px;font-weight:700;opacity:.88;white-space:nowrap}
+.bus-flock-amount{font-size:14.5px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums;color:#f3f9d2}
 .bus-card-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .bus-seat-car{border:1px solid #e4ddc9;border-radius:14px;background:#fffdf7;padding:10px 12px;margin-top:12px}
 .bus-seat-car.full{border-color:#c9a46a;background:#fffaf0}
@@ -1121,7 +1121,7 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
   </button>
   <div class="hd-home" role="button" tabindex="0" onclick="goHomeFromHeader()" onkeydown="handleHeaderHomeKey(event)" aria-label="回首頁">
-    <small>CYP135 課程系統 V8.50</small>
+    <small>CYP135 課程系統 V8.51</small>
     <h1 id="page-title">課程報名</h1>
   </div>
   <div class="hd-actions">
@@ -11053,7 +11053,7 @@ function renderPortalShell() {
    顏色欄留空即可讓某人暫時不參與分配。
 ═══════════════════════════════════════════════════════════════ */
 
-const SEAT_DIAG_VERSION = 'V8.50';
+const SEAT_DIAG_VERSION = 'V8.51';
 let sMembers = [];
 let sBigGroups = {};
 let sSeatBlocks = [{ zone: '', row: '', start: '', end: '' }];
@@ -14124,7 +14124,7 @@ function renderBusRosterShell() {
         ${manage ? '<button class="btn btn-ghost" onclick="copyBusInsuranceList()">複製保險名單</button>' : ''}
         ${manage ? '<button class="btn btn-ghost" onclick="renderBusImportPage(busRosterState.tripCode)">匯入名單</button>' : ''}
         ${manage ? '<button class="btn btn-ghost" onclick="renderBusSeatingPage(busRosterState.tripCode, \'go\')">編車</button>' : ''}
-        ${manage ? '<button class="btn btn-ghost" onclick="renderBusAdminPage()">行程設定</button>' : ''}
+        ${manage ? '<button class="btn btn-ghost" style="grid-column:1 / -1" onclick="renderBusAdminPage()">行程設定</button>' : ''}
       </div>
       <div id="bus-roster-body"></div>
     </div>`;
@@ -14208,14 +14208,17 @@ function renderBusRosterBody() {
   box.innerHTML = flocks.map(flock => {
     const ppl = groups.get(flock);
     const m = busMoneySummary(ppl);
-    const subParts = ['共 ' + m.total + ' 人'];
-    if (m.round) subParts.push('來回 ' + m.round);
-    if (m.single) subParts.push('單程 ' + m.single);
+    const detail = [];
+    if (m.round) detail.push(m.round + '回');
+    if (m.single) detail.push(m.single + '單');
+    const metaText = m.people + '人' + (detail.length ? '（' + detail.join('/') + '）' : '');
     return '<div class="bus-flock">' +
       '<div class="bus-flock-head">' +
-        '<div class="bus-flock-top"><span class="bus-flock-name">' + esc(flock) + '</span>' +
-        '<span class="bus-flock-amount">應收 ' + money(m.amount) + '</span></div>' +
-        '<div class="bus-flock-count">' + esc(subParts.join('　·　')) + '</div>' +
+        '<span class="bus-flock-name">' + esc(flock) + '</span>' +
+        '<span class="bus-flock-right">' +
+          '<span class="bus-flock-count">' + esc(metaText) + '</span>' +
+          '<span class="bus-flock-amount">' + money(m.total) + '</span>' +
+        '</span>' +
       '</div>' +
       '<div class="bus-card-list">' +
       ppl.map((p, i) => busRosterPersonCard(p, i + 1, d.canManageBus, manage)).join('') +
@@ -14239,7 +14242,7 @@ function busRosterCancelledHtml(list, manage) {
         esc(p.registrationId) + '\',\'\')">恢復登記</button></div>' : ''}
     </div>`).join('');
   return `<div class="bus-flock" style="margin-top:14px;opacity:.88">
-      <div class="bus-flock-head" style="background:#7a7468"><div class="bus-flock-top"><span class="bus-flock-name">已取消</span><span class="bus-flock-amount" style="color:#fff">${list.length} 人</span></div></div>
+      <div class="bus-flock-head" style="background:#7a7468"><span class="bus-flock-name">已取消</span><span class="bus-flock-amount" style="color:#fff">${list.length} 人</span></div>
       <p class="meta">取消的人不佔名額、不出現在名單與編車畫面。恢復之後要重新編車。</p>
       <div class="bus-card-list">${cards}</div>
     </div>`;
