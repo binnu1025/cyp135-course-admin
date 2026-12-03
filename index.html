@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>CYP135 課程報名 V8.49</title>
+  <title>CYP135 課程報名 V8.50</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#114D39">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -329,10 +329,12 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
 .bus-group{margin-top:10px}
 .stop-list{display:flex;flex-direction:column;gap:6px}
 .bus-flock{margin-top:14px}
-.bus-flock-head{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;
-  background:#2d5a3d;color:#fff}
-.bus-flock-name{font-weight:900;font-size:15px;letter-spacing:.02em}
-.bus-flock-count{margin-left:auto;font-size:12px;font-weight:800;opacity:.9}
+.bus-flock-head{display:flex;flex-direction:column;gap:4px;padding:10px 14px;border-radius:12px;
+  background:linear-gradient(135deg,#1d4e35,#296545);color:#fff;box-shadow:0 2px 8px rgba(29,78,53,.14)}
+.bus-flock-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.bus-flock-name{font-weight:900;font-size:16px;letter-spacing:.03em;white-space:nowrap;flex-shrink:0}
+.bus-flock-amount{font-size:15px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums;color:#f3f9d2}
+.bus-flock-count{font-size:12px;font-weight:600;opacity:.88;letter-spacing:.02em}
 .bus-card-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .bus-seat-car{border:1px solid #e4ddc9;border-radius:14px;background:#fffdf7;padding:10px 12px;margin-top:12px}
 .bus-seat-car.full{border-color:#c9a46a;background:#fffaf0}
@@ -375,8 +377,29 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
 .bus-card.cancelled{background:#f6f3ea;border-style:dashed}
 .bus-card.cancelled .bus-card-name{text-decoration:line-through;color:#8a8270}
 .bus-card.cancelled .bus-card-type{background:#9a9486}
+.bus-card-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:12.5px;color:#6f6755;margin-top:5px;font-variant-numeric:tabular-nums}
+.bus-card-meta .dot{opacity:.45}
 .bus-card-act{margin-top:8px;display:flex;justify-content:flex-end}
-.bus-card-act .btn{margin:0;height:32px;padding:0 14px;font-size:13px}
+.bus-card-act .btn{width:auto;margin:0;height:30px;padding:0 12px;font-size:12px;font-weight:700;border-radius:8px}
+.bus-card-act .btn-cancel-soft{background:#fdf3f2;color:#a6362c;border:1px solid rgba(166,54,44,.22)}
+.bus-card-act .btn-restore-soft{background:#eef6f0;color:#205237;border:1px solid rgba(32,82,55,.22)}
+.bus-seat-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 12px}
+.bus-seat-stat{background:#f8f6ef;border:1px solid #e6dfd0;border-radius:11px;padding:9px 8px;text-align:center}
+.bus-seat-stat strong{display:block;font-size:17px;font-weight:900;color:#1f4d36;line-height:1.25;font-variant-numeric:tabular-nums}
+.bus-seat-stat span{display:block;font-size:11px;color:#78705e;margin-top:3px;line-height:1.3}
+.bus-seat-stat.warn{background:#fff8eb;border-color:#e8c98a}
+.bus-seat-stat.warn strong{color:#8a5a00}
+.bus-seat-stat.over{background:#fdf1f0;border-color:#e0a49e}
+.bus-seat-stat.over strong{color:#b3261e}
+.bus-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;background:#f0ece0;border-radius:12px;margin:10px 0}
+.bus-seg .btn{margin:0;height:38px;font-size:14px;font-weight:800;border-radius:9px;box-shadow:none}
+.bus-seat-hint{font-size:12.5px;line-height:1.5;padding:9px 11px;border-radius:10px;background:#f7f4ea;border:1px solid #e7e0ce;color:#5a5242;margin:8px 0 10px}
+.bus-seat-hint.picking{background:#edf7f0;border-color:#8bbf9d;color:#1d4e35}
+.bus-seat-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.bus-seat-toolbar .btn{margin:0;height:40px;font-size:13.5px;font-weight:800;white-space:nowrap;padding:0 10px}
+.bus-seat-toolbar .full{grid-column:1 / -1}
+.bus-seat-savebar{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid #ece6d8}
+.bus-seat-savebar .btn{margin:0;height:42px;font-size:14px;font-weight:900}
 .bus-legs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .bus-leg{border:1px solid #e8e1d0;border-radius:9px;background:#fff;padding:7px 8px;min-width:0}
 .bus-leg.off{background:#f6f4ee;border-style:dashed}
@@ -1098,7 +1121,7 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
   </button>
   <div class="hd-home" role="button" tabindex="0" onclick="goHomeFromHeader()" onkeydown="handleHeaderHomeKey(event)" aria-label="回首頁">
-    <small>CYP135 課程系統 V8.49</small>
+    <small>CYP135 課程系統 V8.50</small>
     <h1 id="page-title">課程報名</h1>
   </div>
   <div class="hd-actions">
@@ -11030,7 +11053,7 @@ function renderPortalShell() {
    顏色欄留空即可讓某人暫時不參與分配。
 ═══════════════════════════════════════════════════════════════ */
 
-const SEAT_DIAG_VERSION = 'V8.49';
+const SEAT_DIAG_VERSION = 'V8.50';
 let sMembers = [];
 let sBigGroups = {};
 let sSeatBlocks = [{ zone: '', row: '', start: '', end: '' }];
@@ -14184,9 +14207,16 @@ function renderBusRosterBody() {
 
   box.innerHTML = flocks.map(flock => {
     const ppl = groups.get(flock);
+    const m = busMoneySummary(ppl);
+    const subParts = ['共 ' + m.total + ' 人'];
+    if (m.round) subParts.push('來回 ' + m.round);
+    if (m.single) subParts.push('單程 ' + m.single);
     return '<div class="bus-flock">' +
-      '<div class="bus-flock-head"><span class="bus-flock-name">' + esc(flock) + '</span>' +
-      '<span class="bus-flock-count">' + esc(busMoneyText(busMoneySummary(ppl))) + '</span></div>' +
+      '<div class="bus-flock-head">' +
+        '<div class="bus-flock-top"><span class="bus-flock-name">' + esc(flock) + '</span>' +
+        '<span class="bus-flock-amount">應收 ' + money(m.amount) + '</span></div>' +
+        '<div class="bus-flock-count">' + esc(subParts.join('　·　')) + '</div>' +
+      '</div>' +
       '<div class="bus-card-list">' +
       ppl.map((p, i) => busRosterPersonCard(p, i + 1, d.canManageBus, manage)).join('') +
       '</div></div>';
@@ -14205,12 +14235,11 @@ function busRosterCancelledHtml(list, manage) {
         <span class="bus-card-price">$${Number(p.price) || 0}</span>
       </div>
       <div class="bus-card-ins">原因：${esc(p.cancelReason || '（沒有填原因）')}</div>
-      ${manage ? '<div class="bus-card-act"><button class="btn btn-sub" onclick="busRosterSetStatus(\'' +
+      ${manage ? '<div class="bus-card-act"><button class="btn btn-restore-soft" onclick="busRosterSetStatus(\'' +
         esc(p.registrationId) + '\',\'\')">恢復登記</button></div>' : ''}
     </div>`).join('');
-  return `<div class="bus-flock" style="margin-top:14px;opacity:.85">
-      <div class="bus-flock-head"><span class="bus-flock-name">已取消</span>
-      <span class="bus-flock-count">${list.length} 人</span></div>
+  return `<div class="bus-flock" style="margin-top:14px;opacity:.88">
+      <div class="bus-flock-head" style="background:#7a7468"><div class="bus-flock-top"><span class="bus-flock-name">已取消</span><span class="bus-flock-amount" style="color:#fff">${list.length} 人</span></div></div>
       <p class="meta">取消的人不佔名額、不出現在名單與編車畫面。恢復之後要重新編車。</p>
       <div class="bus-card-list">${cards}</div>
     </div>`;
@@ -14336,13 +14365,19 @@ function busRosterPersonCard(p, no, canSeeDetail, manage) {
         <span class="bus-card-type">${esc(p.rideType)}</span>
         <span class="bus-card-price">$${Number(p.price) || 0}</span>
       </div>
-      ${canSeeDetail && p.phone ? '<div class="bus-card-phone">' + esc(p.phone) + '</div>' : ''}
-      ${canSeeDetail ? busInsLine(p) : ''}
+      ${(() => {
+        if (!canSeeDetail) return '';
+        const bits = [];
+        if (p.phone) bits.push('<span>' + esc(p.phone) + '</span>');
+        const b = (p.birthDate || '').toString().trim();
+        if (b) bits.push('<span>' + (rocBirthConverted(b) ? ('民國 ' + esc(rocBirthText(b))) : (esc(b) + '<span class="warn">（無法換算民國年）</span>')) + '</span>');
+        return bits.length ? '<div class="bus-card-meta">' + bits.join('<span class="dot">·</span>') + '</div>' : '';
+      })()}
       <div class="bus-legs">
         ${leg('去程 上車', p.goStop)}
         ${leg('回程 下車', p.backStop)}
       </div>
-      ${manage ? '<div class="bus-card-act"><button class="btn btn-sub" onclick="busRosterSetStatus(\'' +
+      ${manage ? '<div class="bus-card-act"><button class="btn btn-cancel-soft" onclick="busRosterSetStatus(\'' +
         esc(p.registrationId) + '\',\'取消\')">取消登記</button></div>' : ''}
     </div>`;
 }
@@ -14512,38 +14547,43 @@ function renderBusSeatShell() {
   const buses = [];
   for (let b = 1; b <= (Number(t.busCount) || 1); b++) buses.push(busSeatBusHtml(b));
 
+  const busCnt = Math.max(1, Number(t.busCount) || 1);
+  const perBus = Number(t.seatsPerBus) || 0;
+  const totalSeats = busCnt * perBus;
+  const totalNeed = busSeatState.people.length;
+  const diff = totalSeats - totalNeed;
+  const capCls = !totalSeats ? 'warn' : (diff < 0 ? 'over' : (diff === 0 ? 'warn' : ''));
+  const capVal = !totalSeats ? '未設定' : (diff < 0 ? ('缺 ' + (-diff) + ' 位') : (diff === 0 ? '剛剛好' : ('餘 ' + diff + ' 位')));
+  const capSub = !totalSeats ? '請設每台座位' : (diff < 0 ? '請加一台車' : ('共 ' + totalSeats + ' 個位子'));
+
   document.getElementById('app').innerHTML = `
     <button class="btn btn-ghost" onclick="busSeatLeave()">← 返回首頁</button>
     <div class="card" style="margin-top:12px">
-      <h2>遊覽車編車</h2>
-      <p class="meta">
-        ${esc(t.tripName || '')}${t.tripDate ? '｜' + esc(t.tripDate) : ''}<br>
-        ${Number(t.busCount) || 1} 台　每台 ${Number(t.seatsPerBus) || 0} 位　共 ${busSeatState.people.length} 人要搭${busSeatLegName(leg)}
-        ${busSeatCapacityNote(t)}
-      </p>
-      <div style="display:flex;gap:8px;margin:10px 0">${legTabs}</div>
+      <h2 style="margin-bottom:4px">遊覽車編車</h2>
+      <p class="meta" style="margin:0">${esc(t.tripName || '')}${t.tripDate ? '｜' + esc(t.tripDate) : ''}</p>
 
-      <div id="bus-seat-hint" class="msg on info">${busSeatHintText()}</div>
-
-      <div class="compact-actions">
-        <button class="btn btn-ghost" onclick="busSeatAutoFill()">照站點自動排</button>
+      <div class="bus-seat-stats">
+        <div class="bus-seat-stat"><strong>${busCnt} 台</strong><span>每台 ${perBus || '—'} 位</span></div>
+        <div class="bus-seat-stat"><strong>${totalNeed} 人</strong><span>${busSeatLegName(leg)}${waiting.length ? '・未編 ' + waiting.length : '・已全編'}</span></div>
+        <div class="bus-seat-stat ${capCls}"><strong>${capVal}</strong><span>${capSub}</span></div>
       </div>
-      <div class="compact-actions" style="margin-top:6px">
-        <button class="btn btn-sub" onclick="busSeatSetBusCount(1)">＋ 加一台車</button>
+
+      <div class="bus-seg">${legTabs}</div>
+
+      <div id="bus-seat-hint" class="bus-seat-hint${busSeatState.sel ? ' picking' : ''}">${busSeatHintText()}</div>
+
+      <div class="bus-seat-toolbar">
+        <button class="btn btn-sub" onclick="busSeatAutoFill()">照站點自動排</button>
+        <button class="btn btn-ghost" onclick="busSeatToTripSettings()">行程設定</button>
+        <button class="btn btn-ghost" onclick="busSeatSetBusCount(1)">＋ 加一台車</button>
         <button class="btn btn-ghost" onclick="busSeatSetBusCount(-1)">－ 減一台</button>
+        ${leg === 'back' ? '<button class="btn btn-sub full" onclick="busSeatCopyFromGo()">回程照去程編一次</button>' : ''}
       </div>
-      <div class="compact-actions" style="margin-top:6px">
-        <button class="btn btn-ghost" onclick="busSeatToTripSettings()">行程設定（站點・價格・每台座位）</button>
-      </div>
-      <div class="compact-actions" style="margin-top:6px">
+      <div class="bus-seat-savebar">
         <button class="btn ${dirty ? 'btn-main' : 'btn-sub'}" onclick="busSeatSave()">
-          儲存${dirty ? '（' + dirty + ' 筆異動）' : ''}</button>
+          儲存編車${dirty ? '（' + dirty + ' 筆）' : ''}</button>
         <button class="btn btn-ghost" onclick="renderBusSeatingPage(null, '${leg}', true)">重新載入</button>
       </div>
-      ${leg === 'back' ? `
-      <div class="compact-actions" style="margin-top:6px">
-        <button class="btn btn-sub" onclick="busSeatCopyFromGo()">回程照去程編一次</button>
-      </div>` : ''}
 
       <div id="bus-seat-body">
         ${buses.join('')}
