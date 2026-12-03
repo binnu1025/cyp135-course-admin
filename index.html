@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>CYP135 課程報名 V8.45</title>
+  <title>CYP135 課程報名 V8.46</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#114D39">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1084,7 +1084,7 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
   </button>
   <div class="hd-home" role="button" tabindex="0" onclick="goHomeFromHeader()" onkeydown="handleHeaderHomeKey(event)" aria-label="回首頁">
-    <small>CYP135 課程系統 V8.45</small>
+    <small>CYP135 課程系統 V8.46</small>
     <h1 id="page-title">課程報名</h1>
   </div>
   <div class="hd-actions">
@@ -3092,13 +3092,6 @@ function renderCourseDetailContent(c) {
   `;
 }
 
-function getCountText(c) {
-  if (!c) return '—';
-  const hasCount = c.currentCount !== undefined && c.currentCount !== null && c.currentCount !== '';
-  if (hasCount && c.maxCount) return esc(String(c.currentCount || 0) + ' / ' + c.maxCount);
-  if (hasCount) return esc(String(c.currentCount || 0));
-  return c.maxCount ? '上限 ' + esc(c.maxCount) : '不限';
-}
 
 // ─────────────────────────────
 // 名單管理
@@ -3227,35 +3220,6 @@ async function hydrateRosterLeaderOptions(courseCode, token) {
   } catch (err) {}
 }
 
-function applyRosterAddInitData(data, options) {
-  options = options || {};
-  const course = data.course || rosterState.course || currentCourse || {};
-  const rows = data.existingRegistrants || [];
-  const canManage = typeof data.canManageRoster !== 'undefined'
-    ? !!data.canManageRoster
-    : (typeof data.canManage !== 'undefined' ? !!data.canManage : userCanManageRoster());
-  rosterState.openAdd = true;
-  rosterState.course = course;
-  rosterState.rows = rows;
-  rosterState.groups = [];
-  rosterState.stats = {
-    active: course.currentCount || rows.filter(row => row.status !== '取消' && row.rawStatus !== '取消').length,
-    added: 0,
-    cancelled: 0,
-    maxCount: course.maxCount || '',
-    remaining: course.remainingCount !== undefined ? course.remainingCount : ''
-  };
-  rosterState.classDetails = data.classDetails || course.classDetails || [];
-  rosterState.leaders = data.leaders || data.platinumNames || [];
-  rosterState.canManage = canManage;
-  rosterState.scopeText = data.rosterScopeText || '';
-  rosterState.scopeFlocks = data.rosterScopeFlocks || [];
-  rosterState.loading = !!options.loading;
-  initData = data;
-  currentCourse = course;
-  mergeCourseToState(course);
-  registrationIndex = buildRegistrationIndex(rows);
-}
 
 function buildRosterPlaceholderData(course) {
   return {
@@ -3563,16 +3527,6 @@ function renderRosterAddForm() {
   `;
 }
 
-function toggleRosterAddPanel() {
-  rosterState.openAdd = true;
-  renderRosterContent();
-  if (rosterState.openAdd) {
-    setTimeout(() => {
-      const input = document.getElementById('roster-add-name');
-      if (input) input.focus();
-    }, 80);
-  }
-}
 
 function getRosterAddLeaderOptions() {
   const merged = [];
@@ -4581,9 +4535,6 @@ async function ensureAdminAccess(token, view) {
   return false;
 }
 
-async function renderAdminCoursesPage() {
-  return renderHomePage({skipRefresh:true});
-}
 
 // ── 下架區（會長專區）──────────────────────────────────
 //
@@ -4722,49 +4673,7 @@ function formatCourseApplyPeriod(c) {
   return c.dateTime || '—';
 }
 
-async function renderLegacyAdminCoursesPage() {
-  currentView = 'adminCourses';
-  setWideLayout(false);
-  clearMsg();
-  setTitle('課程管理');
-  const app = document.getElementById('app');
 
-  if (initData && initData.allowed && Array.isArray(adminCourseData)) {
-    renderAdminCoursesShell(adminCourseData);
-  } else {
-    app.innerHTML = '<div class="loading">載入課程清單中...</div>';
-  }
-
-  let data;
-  try {
-    data = await getCachedAdminData_();
-  } catch (err) {
-    app.innerHTML = '<div class="card"><h2>載入失敗</h2><p class="meta">' + esc(err.message || err) + '</p></div>';
-    return;
-  }
-
-  if (!data.allowed) return renderNoAdminPage();
-  renderAdminCoursesShell(data.courses || []);
-}
-
-function renderAdminCoursesShell(courses) {
-  adminCourseData = courses || [];
-  const app = document.getElementById('app');
-  app.innerHTML = `
-    <div class="top-actions">
-      <button class="btn btn-sub" onclick="renderHomePage({skipRefresh:true})">課程首頁</button>
-      <button class="btn btn-sub" onclick="renderCreateCoursePage()">建立課程</button>
-    </div>
-
-    <div class="card">
-      <h2>課程管理</h2>
-      <p class="muted" style="margin-bottom:10px">舊管理清單保留相容；主要編輯入口已移到課程首頁卡片。</p>
-      <div class="searchbar"><input id="admin-course-search" placeholder="搜尋活動名稱 / 代碼 / 場次 / 狀態" oninput="filterAdminCourses()"></div>
-      <div id="admin-course-list"></div>
-    </div>
-  `;
-  renderAdminCourseList(adminCourseData);
-}
 
 async function renderCreateCoursePage(useImportPrefill) {
   const token = beginPage('createCourse', '建立課程', false);
@@ -4862,9 +4771,6 @@ async function renderEditCoursePage(course, options) {
 }
 
 // 舊函式保留相容；但選單不再使用「設定 / 已建立課程」混合頁。
-function renderSettingsPage() {
-  return renderCreateCoursePage();
-}
 
 function renderCourseForm(course) {
   currentCourseData = course || null;
@@ -5438,9 +5344,6 @@ function normalizeRegistrationFieldsClient(fields) {
   };
 }
 
-function courseAllowsChildClient(course) {
-  return !!normalizeRegistrationFieldsClient((course && course.registrationFields) || {}).allowChild;
-}
 
 function courseRequiresALevelClient(course) {
   return !!normalizeRegistrationFieldsClient((course && course.registrationFields) || {}).requireALevel;
@@ -5742,15 +5645,6 @@ function validateCategoryItems(items) {
   return { items: filled, names, prices };
 }
 
-function filterAdminCourses() {
-  const q = val('admin-course-search').toLowerCase();
-  const courses = adminCourseData || [];
-  if (!q) return renderAdminCourseList(courses);
-  renderAdminCourseList(courses.filter(c => {
-    return [c.eventName, c.eventCode, c.dateTime, c.session, c.ticketType, c.statusBadge, c.priceSummary]
-      .join(' ').toLowerCase().includes(q);
-  }));
-}
 
 function renderAdminCourseList(courses) {
   const el = document.getElementById('admin-course-list');
@@ -6262,14 +6156,6 @@ function externalImportBack() {
   renderExternalImportPage(externalImportState.eventCode || '');
 }
 
-function resetExternalImportPreview() {
-  externalImportState = { step: 1, rows: [], preview: null, fileName: '', eventCode: normalizeCode(val('external-course-select')), meta: null, grid: null, columns: null, flockAssignments: {} };
-  const preview = document.getElementById('external-import-preview');
-  if (preview) preview.innerHTML = '';
-  const suggest = document.getElementById('external-import-suggest');
-  if (suggest) suggest.innerHTML = '';
-  clearBoxMsg('external-import-msg');
-}
 
 function handleExternalCourseChange() {
   const eventCode = normalizeCode(val('external-course-select'));
@@ -6749,10 +6635,6 @@ function buildExternalColumnOptions(grid, maxCols) {
   };
 }
 
-function getExternalSelectedCourse() {
-  const code = normalizeCode(externalImportState.eventCode || val('external-course-select'));
-  return (adminCourseData || []).find(c => normalizeCode(c.eventCode) === code) || getCourseFromState(code) || null;
-}
 
 function renderExternalFirstRows(grid, maxCols) {
   const rows = grid.slice(0, Math.min(grid.length, 10));
@@ -7205,18 +7087,6 @@ function to24Hour(hour, minute, ampm) {
   return String(h).padStart(2, '0') + ':' + minute;
 }
 
-function from24Hour(timeText) {
-  const m = String(timeText || '').match(/^(\d{1,2}):(\d{2})/);
-  if (!m) return { time: '', hour: '', minute: '00', ampm: 'PM' };
-  let h24 = parseInt(m[1], 10);
-  const minute = m[2];
-  const time = String(h24).padStart(2, '0') + ':' + minute;
-  const ampm = h24 >= 12 ? 'PM' : 'AM';
-  let h = h24;
-  if (h === 0) h = 12;
-  if (h > 12) h -= 12;
-  return { time, hour: String(h).padStart(2, '0'), minute, ampm };
-}
 
 function parseCourseDateTime(text) {
   const out = { date: '', start: {}, end: {} };
@@ -8253,16 +8123,6 @@ function renderLeaderSelect(options, selectedValue) {
   `;
 }
 
-function renderSameNameDifferentLeaderSelect(registeredLeader) {
-  const options = getLeaderOptionsForForm().filter(item => String(item || '').trim() !== String(registeredLeader || '').trim());
-  return `
-    <div class="msg on warn">
-      ⚠️ 此姓名已在 ${esc(registeredLeader || '原雁群')} 小組 報名過本課程<br><br>
-      如果這是同名同姓的另一個人，請改選他的上手白金/雁群組長。
-    </div>
-    ${renderLeaderSelect(options.length ? options : getLeaderOptionsForForm())}
-  `;
-}
 
 function handleLeaderSelectChange(selectEl) {
   selectedLeader = (selectEl && selectEl.value ? selectEl.value : '').trim();
@@ -9198,17 +9058,6 @@ function ticketRoundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function ticketWrapText(ctx, text, x, y, maxW, lh, maxLines) {
-  const chars = String(text || '').split('');
-  let line = '', lines = [];
-  chars.forEach(c => {
-    const t = line + c;
-    if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = c; }
-    else line = t;
-  });
-  if (line) lines.push(line);
-  lines.slice(0, maxLines || 2).forEach((l,i) => ctx.fillText(l, x, y+i*lh));
-}
 
 function ticketMeasureLines(ctx, text, maxW, maxLines) {
   const chars = String(text || '').split('');
@@ -10075,32 +9924,6 @@ function fmtDateOnly(v) {
   return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate());
 }
 
-function renderPromoScheduleCard(promo) {
-  promo = promo || appState.promoSchedule || {};
-  if (!promo || !promo.active || !promo.imageUrl) return '';
-  const title = promo.title || '特惠日程';
-  const manage = isAdminUser
-    ? '<button class="btn btn-ghost" onclick="renderPromoScheduleManagerPage()">管理</button>'
-    : '';
-  return `
-    <div class="home-section">
-      <p class="home-section-title">特惠日程</p>
-      <div class="promo-card">
-        <img src="${esc(promo.imageUrl)}" alt="${esc(title)}" loading="lazy" onerror="this.style.display='none'">
-        <div class="promo-body">
-          <div class="promo-copy">
-            <span class="promo-kicker">特惠</span>
-            <div class="promo-title">${esc(title)}</div>
-            <div class="promo-period">${esc(promoPeriodText(promo))}</div>
-          </div>
-          <div class="promo-actions">
-            <button class="btn btn-sub" onclick="sharePromoSchedule()">分享</button>
-            ${manage}
-          </div>
-        </div>
-      </div>
-    </div>`;
-}
 
 function buildPromoShareText(promo) {
   promo = promo || appState.promoSchedule || {};
@@ -11086,7 +10909,7 @@ function renderPortalShell() {
    顏色欄留空即可讓某人暫時不參與分配。
 ═══════════════════════════════════════════════════════════════ */
 
-const SEAT_DIAG_VERSION = 'V8.45';
+const SEAT_DIAG_VERSION = 'V8.46';
 let sMembers = [];
 let sBigGroups = {};
 let sSeatBlocks = [{ zone: '', row: '', start: '', end: '' }];
@@ -13149,10 +12972,6 @@ function renderPortalUpcoming() {
   }).join('') + more;
 }
 
-function openScheduleAt(dateKey) {
-  scheduleState.selected = dateKey;
-  renderSchedulePage(dateKey.slice(0, 7));
-}
 
 /* ═══ 課表本機快取與預設選日（C1 / C5） ═══ */
 let scheduleCache = {};
@@ -14400,12 +14219,6 @@ function busSeatStopLabel(stop) {
 }
 
 // 站點順序照行程設定的清單走，沒填的排最後。
-function busSeatStopOrder() {
-  const stops = (busSeatState.trip && busSeatState.trip.stops) || [];
-  const order = {};
-  stops.forEach((s, i) => { order[s] = i; });
-  return p => (p.stop && order[p.stop] !== undefined) ? order[p.stop] : 9999;
-}
 
 function busSeatCountIn(bus) {
   return busSeatState.people.filter(p => Number(p.bus) === Number(bus)).length;
@@ -15476,14 +15289,6 @@ async function editClassMeetUrl(idx) {
 
 // 試算表回來的時間可能是 JS Date 字串（Sat Aug 01 2026 11:52:45 GMT+0800…），
 // 直接印出來又長又難讀。只取年月日；轉不動就原樣顯示。
-function fmtWhen(v) {
-  if (!v) return '';
-  const raw = String(v);
-  const d = new Date(raw);
-  if (isNaN(d.getTime())) return raw;
-  const p = n => ('0' + n).slice(-2);
-  return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate());
-}
 
 /* ═══════════════════════════════════════════════════════════════
    包月登錄（會長限定）
