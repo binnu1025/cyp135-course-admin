@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>CYP135 課程報名 V8.46</title>
+  <title>CYP135 課程報名 V8.47</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#114D39">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -74,8 +74,11 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
 .dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .dialog-error{display:none;margin-top:8px;font-size:13px;color:#7a2020;font-weight:800}
 .dialog-error.on{display:block}
-.inline-loading{height:44px;border:1px solid #eadfce;border-radius:12px;background:#fbfaf6;overflow:hidden;position:relative;margin-bottom:12px}
-.inline-loading:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,rgba(45,90,61,.12) 35%,rgba(45,90,61,.28) 50%,rgba(45,90,61,.12) 65%,transparent 100%);transform:translateX(-100%);animation:slideLoading 1.2s ease-in-out infinite}
+.inline-loading{border:1px solid #d9e6dc;border-radius:12px;background:#f7fbf8;padding:10px 12px;margin-bottom:12px}
+.inline-loading-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;color:#1f4d36;margin-bottom:7px}
+.inline-loading-pct{font-variant-numeric:tabular-nums;color:#2d5a3d}
+.inline-loading-track{height:7px;border-radius:999px;background:#e2eee6;overflow:hidden}
+.inline-loading-fill{height:100%;width:15%;border-radius:999px;background:linear-gradient(90deg,#2d5a3d,#4c8c64);transition:width .28s ease}
 @keyframes slideLoading{to{transform:translateX(100%)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 .top-actions{display:flex;flex-wrap:nowrap;gap:8px;margin-bottom:14px;align-items:stretch}
@@ -1084,7 +1087,7 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
   </button>
   <div class="hd-home" role="button" tabindex="0" onclick="goHomeFromHeader()" onkeydown="handleHeaderHomeKey(event)" aria-label="回首頁">
-    <small>CYP135 課程系統 V8.46</small>
+    <small>CYP135 課程系統 V8.47</small>
     <h1 id="page-title">課程報名</h1>
   </div>
   <div class="hd-actions">
@@ -1888,15 +1891,52 @@ function openConfirmDialog(options) {
   });
 }
 
-function inlineLoadingHtml() {
-  return '<div class="inline-loading" aria-label="載入中"></div>';
+let boxLoadingTimers = {};
+
+function stopBoxLoading(id) {
+  if (boxLoadingTimers[id]) {
+    clearInterval(boxLoadingTimers[id]);
+    delete boxLoadingTimers[id];
+  }
 }
 
-function showBoxLoading(id) {
+function inlineLoadingHtml(label, pct) {
+  const text = label || '正在同步最新名單…';
+  const p = Math.max(5, Math.min(99, Math.round(pct || 15)));
+  return '<div class="inline-loading" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p + '">' +
+    '<div class="inline-loading-head"><span class="inline-loading-label">' + esc(text) + '</span><span class="inline-loading-pct">' + p + '%</span></div>' +
+    '<div class="inline-loading-track"><div class="inline-loading-fill" style="width:' + p + '%"></div></div>' +
+  '</div>';
+}
+
+function showBoxLoading(id, label) {
+  stopBoxLoading(id);
   const el = document.getElementById(id);
   if (!el) return;
+  const baseLabel = label || '正在同步最新名單…';
+  const startedAt = Date.now();
+  let pct = 16;
   el.className = 'msg on';
-  el.innerHTML = inlineLoadingHtml();
+  el.innerHTML = inlineLoadingHtml(baseLabel, pct);
+  // 平滑推進到 92% 停住等後端真正回傳，絕不假裝 100% 完成。
+  boxLoadingTimers[id] = setInterval(function () {
+    const box = document.getElementById(id);
+    const fill = box && box.querySelector('.inline-loading-fill');
+    if (!box || !fill) { stopBoxLoading(id); return; }
+    const elapsed = Date.now() - startedAt;
+    const step = pct < 55 ? 7 : (pct < 80 ? 3.5 : 1.2);
+    pct = Math.min(92, pct + step);
+    const p = Math.round(pct);
+    fill.style.width = p + '%';
+    const pctEl = box.querySelector('.inline-loading-pct');
+    if (pctEl) pctEl.textContent = p + '%';
+    const bar = box.querySelector('.inline-loading');
+    if (bar) bar.setAttribute('aria-valuenow', String(p));
+    if (elapsed > 6500) {
+      const lbl = box.querySelector('.inline-loading-label');
+      if (lbl) lbl.textContent = '正在核對試算表最新資料，請稍候…';
+    }
+  }, 320);
 }
 
 function setAdminData(data, fromCache) {
@@ -10909,7 +10949,7 @@ function renderPortalShell() {
    顏色欄留空即可讓某人暫時不參與分配。
 ═══════════════════════════════════════════════════════════════ */
 
-const SEAT_DIAG_VERSION = 'V8.46';
+const SEAT_DIAG_VERSION = 'V8.47';
 let sMembers = [];
 let sBigGroups = {};
 let sSeatBlocks = [{ zone: '', row: '', start: '', end: '' }];
