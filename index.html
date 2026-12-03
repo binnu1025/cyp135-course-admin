@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>CYP135 課程報名 V8.47</title>
+  <title>CYP135 課程報名 V8.48</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#114D39">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -79,6 +79,8 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
 .inline-loading-pct{font-variant-numeric:tabular-nums;color:#2d5a3d}
 .inline-loading-track{height:7px;border-radius:999px;background:#e2eee6;overflow:hidden}
 .inline-loading-fill{height:100%;width:15%;border-radius:999px;background:linear-gradient(90deg,#2d5a3d,#4c8c64);transition:width .28s ease}
+.field-locked{background:#f2f4f1 !important;color:#4a5a50 !important;border-color:#d8dfd9 !important;cursor:not-allowed}
+.field-lock-hint{font-size:11.5px;color:#5c6f62;margin-top:4px;line-height:1.35}
 @keyframes slideLoading{to{transform:translateX(100%)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 .top-actions{display:flex;flex-wrap:nowrap;gap:8px;margin-bottom:14px;align-items:stretch}
@@ -1087,7 +1089,7 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
   </button>
   <div class="hd-home" role="button" tabindex="0" onclick="goHomeFromHeader()" onkeydown="handleHeaderHomeKey(event)" aria-label="回首頁">
-    <small>CYP135 課程系統 V8.47</small>
+    <small>CYP135 課程系統 V8.48</small>
     <h1 id="page-title">課程報名</h1>
   </div>
   <div class="hd-actions">
@@ -7960,15 +7962,67 @@ function setExtraAnswerValue(key, value, prefix = 'r-extra-') {
   return true;
 }
 
-function clearExtraAnswerValues(prefix = 'r-extra-') {
-  document.querySelectorAll(`[id^="${prefix}"]`).forEach(el => { el.value = ''; });
+function setFieldAutoLocked(el, locked) {
+  if (!el) return;
+  const isSelect = el.tagName === 'SELECT';
+  const wrap = el.closest ? el.closest('.field') : el.parentNode;
+  const existingHint = wrap && wrap.querySelector('.field-lock-hint[data-for="' + el.id + '"]');
+  if (locked) {
+    if (isSelect) el.disabled = true;
+    else el.readOnly = true;
+    el.dataset.autoLocked = '1';
+    el.classList.add('field-locked');
+    if (wrap && !existingHint) {
+      const hint = document.createElement('div');
+      hint.className = 'field-lock-hint';
+      hint.dataset.for = el.id || '';
+      hint.textContent = '🔒 名冊自動帶入，如需修改請洽管理者';
+      wrap.appendChild(hint);
+    }
+  } else {
+    if (isSelect) el.disabled = false;
+    else el.readOnly = false;
+    delete el.dataset.autoLocked;
+    el.classList.remove('field-locked');
+    if (existingHint) existingHint.remove();
+  }
 }
 
+function clearExtraAnswerValues(prefix = 'r-extra-') {
+  document.querySelectorAll(`[id^="${prefix}"]`).forEach(el => {
+    setFieldAutoLocked(el, false);
+    el.value = '';
+  });
+}
+
+// 統一規則：名冊有帶出值就鎖定（防誤改，如需修改請洽管理者）；空白才開放填寫；葷素維持不鎖定。
 function applyMemberProfileToRegistration(member, prefix = 'r-extra-') {
   member = member || {};
+  ['phone', 'gender', 'idNumber', 'birthDate'].forEach(k => {
+    const el = document.getElementById(prefix + k);
+    if (el && el.dataset.autoLocked === '1') {
+      setFieldAutoLocked(el, false);
+      el.value = '';
+    }
+  });
   const filled = [];
-  if (setExtraAnswerValue('phone', member.phone, prefix)) filled.push('電話');
-  if (setExtraAnswerValue('gender', member.gender, prefix)) filled.push('性別');
+  if (setExtraAnswerValue('phone', member.phone, prefix)) {
+    setFieldAutoLocked(document.getElementById(prefix + 'phone'), true);
+    filled.push('電話');
+  }
+  if (setExtraAnswerValue('gender', member.gender, prefix)) {
+    setFieldAutoLocked(document.getElementById(prefix + 'gender'), true);
+    filled.push('性別');
+  }
+  if (member.idNumber && setExtraAnswerValue('idNumber', member.idNumber, prefix)) {
+    setFieldAutoLocked(document.getElementById(prefix + 'idNumber'), true);
+    filled.push('身分證字號');
+  }
+  if (member.birthDate && setExtraAnswerValue('birthDate', busToDateInput(member.birthDate) || member.birthDate, prefix)) {
+    setFieldAutoLocked(document.getElementById(prefix + 'birthDate'), true);
+    filled.push('出生年月日');
+  }
+  // 葷素刻意不鎖定，讓使用者可依場次調整。
   if (setExtraAnswerValue('meal', member.meal, prefix)) filled.push('葷素');
   return filled;
 }
@@ -7995,6 +8049,7 @@ function autoLookupMemberDebounced() {
   isCurrentALevelBlocked = false;
   aLevelCheckSeq++;
   clearRegisterMsg();
+  clearExtraAnswerValues('r-extra-');
   resetPlatinumClassAutoSelection();
 
   const box = document.getElementById('lookup-box');
@@ -10949,7 +11004,7 @@ function renderPortalShell() {
    顏色欄留空即可讓某人暫時不參與分配。
 ═══════════════════════════════════════════════════════════════ */
 
-const SEAT_DIAG_VERSION = 'V8.47';
+const SEAT_DIAG_VERSION = 'V8.48';
 let sMembers = [];
 let sBigGroups = {};
 let sSeatBlocks = [{ zone: '', row: '', start: '', end: '' }];
@@ -13147,7 +13202,7 @@ function renderBusTripBody() {
       <div class="form-grid">
         <div class="field full">
           <label>姓名（必填）</label>
-          <input id="bus-name" placeholder="請輸入姓名" oninput="busClearDuplicate()" onblur="loadBusProfile()">
+          <input id="bus-name" placeholder="請輸入姓名" oninput="busOnNameInput()" onblur="loadBusProfile()">
         </div>
         <div class="field full">
           <label>上手白金／雁群（必填）</label>
@@ -13158,6 +13213,7 @@ function renderBusTripBody() {
           </select>
         </div>
       </div>
+      <div id="bus-member-choice-wrap"></div>
       <div id="bus-profile-msg" class="msg"></div>
     </div>
 
@@ -13201,7 +13257,7 @@ function renderBusTripBody() {
         </div>
         <div class="field">
           <label>電話（必填）</label>
-          <input id="bus-phone" type="tel" inputmode="numeric" placeholder="09xxxxxxxx">
+          <input id="bus-phone" type="tel" inputmode="numeric" placeholder="09xxxxxxxx" onblur="busOnPhoneBlur()">
         </div>
         <div class="field full">
           <label>出生年月日（必填）</label>
@@ -13248,13 +13304,45 @@ function busSetSubmitDisabled(off, text) {
 
 // 名字改了就先解開封鎖 —— 不然改成另一個人還是按不下去。
 // 真正的判定在 loadBusProfile（離開欄位時）跟後端的鎖裡面。
-function busClearDuplicate() {
-  if (!busState.duplicate) return;
+function busResetAutoLockedFields() {
+  ['bus-leader', 'bus-id', 'bus-phone', 'bus-birth'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.dataset.autoLocked === '1') {
+      setFieldAutoLocked(el, false);
+      el.value = '';
+    }
+  });
+}
+
+function busOnNameInput() {
   busProfileSeq++;
   busState.duplicate = false;
+  busState.multipleMembers = [];
+  busResetAutoLockedFields();
   busSetSubmitDisabled(false);
+  const choiceWrap = document.getElementById('bus-member-choice-wrap');
+  if (choiceWrap) choiceWrap.innerHTML = '';
   const box = document.getElementById('bus-profile-msg');
   if (box) { box.className = 'msg'; box.innerHTML = ''; }
+}
+
+function busOnPhoneBlur() {
+  const phoneEl = document.getElementById('bus-phone');
+  if (!phoneEl || phoneEl.dataset.autoLocked === '1') return;
+  if (!val('bus-name')) return;
+  loadBusProfile({ keepManual: true });
+}
+
+function handleBusMemberChoice(selectEl) {
+  const idx = Number(selectEl && selectEl.value);
+  const list = busState.multipleMembers || [];
+  const member = Number.isInteger(idx) && idx >= 0 ? list[idx] : null;
+  if (!member) {
+    busResetAutoLockedFields();
+    busSetSubmitDisabled(true, '請先選擇名冊');
+    return;
+  }
+  loadBusProfile({ leader: member.flock || '', phoneTail: member.phoneTail || '', fromChoice: true });
 }
 
 // 查詢是非同步的，姓名跟雁群又都會觸發。改雁群改得快一點，兩個查詢就會
@@ -13262,22 +13350,54 @@ function busClearDuplicate() {
 // 每次查詢編號，回來時不是最新的就整份丟掉。
 let busProfileSeq = 0;
 
-async function loadBusProfile() {
+async function loadBusProfile(opts) {
+  opts = opts || {};
   const name = val('bus-name');
   if (!name) return;
   const trip = busCurrentTrip() || {};
   const box = document.getElementById('bus-profile-msg');
+  const choiceWrap = document.getElementById('bus-member-choice-wrap');
   const seq = ++busProfileSeq;
+  const reqLeader = opts.fromChoice ? (opts.leader || '') : val('bus-leader');
+  const reqPhone = val('bus-phone');
 
   // 查詢要花幾秒，中間什麼都不顯示的話，使用者會以為系統沒反應。
   if (box) { box.className = 'msg on info'; box.textContent = '查詢名冊中...'; }
 
   try {
-    const res = await post('getBusMemberProfile',
-      { userId, name, leader: val('bus-leader'), tripCode: trip.tripCode || busState.tripCode }, 10000);
+    const res = await post('getBusMemberProfile', {
+      userId,
+      name,
+      leader: reqLeader,
+      phone: reqPhone,
+      phoneTail: opts.phoneTail || '',
+      tripCode: trip.tripCode || busState.tripCode
+    }, 10000);
     if (seq !== busProfileSeq) return;
     if (!res || res.status !== 'ok') throw new Error((res && res.message) || '查詢失敗');
     busState.profile = res;
+
+    // 多筆同名：比照主報名跳選擇清單（顯示雁群＋電話末四碼），選完再帶入與鎖定。
+    if (res.multiple && Array.isArray(res.members) && res.members.length > 1) {
+      busState.multipleMembers = res.members;
+      busState.duplicate = false;
+      busResetAutoLockedFields();
+      busSetSubmitDisabled(true, '請先選擇名冊');
+      if (choiceWrap) {
+        const optsHtml = res.members.map((m, i) => {
+          const tail = m.phoneTail ? ('｜電話末四碼 ' + m.phoneTail) : '｜無電話';
+          return `<option value="${i}">${esc(m.name || name)}｜${esc(m.flock || '未分組')}${esc(tail)}</option>`;
+        }).join('');
+        choiceWrap.innerHTML = `<div class="field full" style="margin-top:8px"><label>找到多筆同名資料，請選擇正確的名冊</label><select id="bus-member-choice" onchange="handleBusMemberChoice(this)"><option value="">請選擇正確名冊資料</option>${optsHtml}</select></div>`;
+      }
+      if (box) {
+        box.className = 'msg on warn';
+        box.textContent = '找到多筆同名資料，請先從上方下拉選單選擇正確的人（同組同名請用電話末四碼辨識）。';
+      }
+      return;
+    }
+
+    if (!opts.fromChoice && choiceWrap) choiceWrap.innerHTML = '';
 
     // 重複在這裡就講完，不要讓他把身分證、電話、生日全部填完才被擋。
     if (res.duplicate) {
@@ -13300,6 +13420,7 @@ async function loadBusProfile() {
     busSetSubmitDisabled(false);
 
     if (!res.found) {
+      if (!opts.keepManual) busResetAutoLockedFields();
       if (box) {
         box.className = 'msg on info';
         box.innerHTML = '🔎 名冊查無「' + esc(name) + '」<br>下面的資料請自行填寫。送出之後會順便把他建進名冊。' +
@@ -13307,15 +13428,18 @@ async function loadBusProfile() {
       }
       return;
     }
-    const setIfEmpty = (id, v) => {
+
+    // 找到單一名冊資料：先清掉上一次自動鎖定的殘留值，再帶入並鎖定非空欄位（空白欄維持可填）。
+    busResetAutoLockedFields();
+    const fillAndLock = (id, v) => {
       const el = document.getElementById(id);
-      if (el && !el.value && v) el.value = v;
+      if (!el || !v) return;
+      el.value = v;
+      setFieldAutoLocked(el, true);
     };
-    // select 塞一個選項裡沒有的值會變成空白（看起來像沒帶到），
-    // 所以先把名冊給的雁群補成一個選項再選。
     if (res.flock) {
       const sel = document.getElementById('bus-leader');
-      if (sel && !sel.value) {
+      if (sel) {
         const exists = Array.from(sel.options).some(o => o.value === res.flock);
         if (!exists) {
           const opt = document.createElement('option');
@@ -13324,13 +13448,13 @@ async function loadBusProfile() {
           sel.appendChild(opt);
         }
         sel.value = res.flock;
+        setFieldAutoLocked(sel, true);
       }
     }
-    setIfEmpty('bus-id', res.idNumber);
-    setIfEmpty('bus-phone', res.phone);
-    setIfEmpty('bus-birth', busToDateInput(res.birthDate));
-    // 提示要跟加報那邊一樣顯眼：把帶出來的東西逐項列出來，不要只說
-    // 「已帶出」—— 那樣看不出到底帶了什麼、對不對。
+    fillAndLock('bus-id', res.idNumber);
+    fillAndLock('bus-phone', res.phone);
+    fillAndLock('bus-birth', busToDateInput(res.birthDate));
+
     const missing = [];
     if (!res.idNumber) missing.push('身分證字號');
     if (!res.phone) missing.push('電話');
@@ -13338,7 +13462,7 @@ async function loadBusProfile() {
     if (box) {
       box.className = 'msg on ' + (missing.length ? 'warn' : 'ok');
       box.innerHTML = [
-        (missing.length ? '⚠️' : '✅') + ' 已找到名冊資料',
+        (missing.length ? '⚠️' : '✅') + ' 已找到名冊資料（自動帶入欄位已鎖定，如需修改請洽管理者）',
         '姓名：' + esc(res.name || name),
         '雁群：' + esc(res.flock || '—'),
         '身分證字號：' + (res.idNumber ? esc(res.idNumber) : '<b>名冊沒有，請自行填寫</b>'),
