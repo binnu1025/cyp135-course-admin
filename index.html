@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>CYP135 課程報名 V8.54</title>
+  <title>CYP135 課程報名 V8.55</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#114D39">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1164,7 +1164,7 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
   </button>
   <div class="hd-home" role="button" tabindex="0" onclick="goHomeFromHeader()" onkeydown="handleHeaderHomeKey(event)" aria-label="回首頁">
-    <small>CYP135 課程系統 V8.54</small>
+    <small>CYP135 課程系統 V8.55</small>
     <h1 id="page-title">課程報名</h1>
   </div>
   <div class="hd-actions">
@@ -11096,7 +11096,7 @@ function renderPortalShell() {
    顏色欄留空即可讓某人暫時不參與分配。
 ═══════════════════════════════════════════════════════════════ */
 
-const SEAT_DIAG_VERSION = 'V8.54';
+const SEAT_DIAG_VERSION = 'V8.55';
 let sMembers = [];
 let sBigGroups = {};
 let sSeatBlocks = [{ zone: '', row: '', start: '', end: '' }];
@@ -13713,9 +13713,10 @@ function renderBusAdminShell() {
           <div class="bus-trip-actions">
             <button class="btn btn-main" onclick="renderBusRosterPage('${esc(t.tripCode)}', true)">名單</button>
             <button class="btn btn-sub" onclick="renderBusSeatingPage('${esc(t.tripCode)}', 'go')">編車</button>
+            <button class="btn btn-sub" onclick="openBusRollCallPage('go', 0, '${esc(t.tripCode)}', 'busAdmin')">匯出點名單</button>
             <button class="btn btn-ghost" onclick="busAdminEdit('${esc(t.tripCode)}')">編輯行程</button>
             <button class="btn btn-ghost" onclick="renderBusImportPage('${esc(t.tripCode)}')">匯入名單</button>
-            <button class="btn full ${t.allowSingle ? 'btn-warn' : 'btn-sub'}"
+            <button class="btn ${t.allowSingle ? 'btn-warn' : 'btn-ghost'}"
               onclick="busToggleSingle('${esc(t.tripCode)}', ${t.allowSingle ? 'false' : 'true'})">
               ${t.allowSingle ? '關閉單程' : '開放單程'}
             </button>
@@ -14624,7 +14625,7 @@ function renderBusSeatShell() {
         <button class="btn btn-ghost" onclick="busSeatSetBusCount(1)">＋ 加一台車</button>
         <button class="btn btn-ghost" onclick="busSeatSetBusCount(-1)">－ 減一台</button>
         ${leg === 'back' ? '<button class="btn btn-sub full" onclick="busSeatCopyFromGo()">回程照去程編一次</button>' : ''}
-        <button class="btn btn-main full" onclick="openBusRollCallPage('${leg}', 0)">匯出點名單（去程／回程）</button>
+        <button class="btn btn-main full" onclick="openBusRollCallPage('${leg}', 0, null, 'busSeat')">匯出點名單（去程／回程）</button>
       </div>
       <div class="bus-seat-savebar">
         <button class="btn ${dirty ? 'btn-main' : 'btn-sub'}" onclick="busSeatSave()">
@@ -14998,11 +14999,17 @@ async function busSeatSetBusCount(delta) {
 
 
 /* ═══ 遊覽車點名單（去程／回程總覽＋匯出圖片／列印）═══ */
-let busRollCallState = { leg: 'go', busFilter: 0, showPhone: true, previews: [] };
+let busRollCallState = { leg: 'go', busFilter: 0, showPhone: true, previews: [], backTo: 'busSeat' };
 let jsPdfLoading = null;
 
-async function openBusRollCallPage(leg, busFilter) {
+async function openBusRollCallPage(leg, busFilter, tripCode, backTo) {
   const wantLeg = leg === 'back' ? 'back' : 'go';
+  if (tripCode) {
+    busSeatState.tripCode = tripCode;
+    busSeatState.cache = {};
+  }
+  if (backTo) busRollCallState.backTo = backTo;
+  else if (!tripCode && !busRollCallState.backTo) busRollCallState.backTo = 'busSeat';
   busRollCallState.leg = wantLeg;
   busRollCallState.busFilter = Number(busFilter) || 0;
   busRollCallState.previews = [];
@@ -15146,7 +15153,9 @@ function renderBusRollCallShell() {
 
   document.getElementById('app').innerHTML = `
     <div class="bus-rc-controls">
-      <button class="btn btn-ghost" onclick="renderBusSeatingPage(null, '${m.leg}')">← 返回編車</button>
+      ${busRollCallState.backTo === 'busAdmin'
+        ? '<button class="btn btn-ghost" onclick="renderBusAdminPage()">← 返回遊覽車行程</button>'
+        : `<button class="btn btn-ghost" onclick="renderBusSeatingPage(null, '${m.leg}')">← 返回編車</button>`}
       <div class="card" style="margin-top:10px">
         <h2 style="margin-bottom:4px">遊覽車點名單</h2>
         <p class="meta" style="margin:0">可切換去程／回程與單台車次，匯出高畫質圖片（每台車各一張最清晰）或直接存成 PDF。</p>
