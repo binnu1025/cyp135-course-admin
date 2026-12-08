@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>CYP135 課程報名 V8.52</title>
+  <title>CYP135 課程報名 V8.53</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#114D39">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -401,6 +401,36 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
 .bus-seat-toolbar .full{grid-column:1 / -1}
 .bus-seat-savebar{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid #ece6d8}
 .bus-seat-savebar .btn{margin:0;height:42px;font-size:14px;font-weight:900}
+.bus-rc-filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.bus-rc-pill{border:1px solid #cfdcd3;background:#fff;color:#2d5a3d;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:800;cursor:pointer}
+.bus-rc-pill.on{background:#205237;border-color:#205237;color:#fff}
+.bus-rc-opt{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#2f4b3a;margin:4px 0 10px;cursor:pointer}
+.bus-rc-opt input{width:17px;height:17px;accent-color:#205237}
+.bus-rc-sheet{background:#fff;border:1px solid #e4ddc9;border-radius:14px;padding:14px;margin-top:12px}
+.bus-rc-banner{background:linear-gradient(135deg,#1d4e35,#296545);color:#fff;border-radius:11px;padding:12px 14px;margin-bottom:10px}
+.bus-rc-banner h3{font-size:16.5px;font-weight:900;margin:0;letter-spacing:.02em}
+.bus-rc-banner .sub{font-size:12px;opacity:.9;margin-top:4px}
+.bus-rc-overview{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.bus-rc-chip{font-size:12px;font-weight:800;background:#f4f8f5;border:1px solid #d5e4da;color:#1d4e35;border-radius:8px;padding:4px 9px;font-variant-numeric:tabular-nums}
+.bus-rc-chip.warn{background:#fdf1f0;border-color:#e2a8a2;color:#b3261e}
+.bus-rc-bus{border:1px solid #dcd4c0;border-radius:12px;overflow:hidden;margin-top:12px;background:#fff}
+.bus-rc-bus-head{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#eaf4ee;color:#1b4730;padding:9px 12px;font-weight:900;font-size:14.5px;border-bottom:1px solid #d2e3d8}
+.bus-rc-bus-sub{font-size:11.5px;font-weight:700;color:#4e6d5b}
+.bus-rc-stop-head{display:flex;align-items:center;justify-content:space-between;background:#f8f5ec;color:#5d5443;padding:6px 12px;font-size:12.5px;font-weight:800;border-top:1px solid #ece4d2;border-bottom:1px solid #ece4d2}
+.bus-rc-table{width:100%;border-collapse:collapse;font-size:13px}
+.bus-rc-table th{background:#fbfaf6;color:#6c6556;font-size:11.5px;font-weight:800;text-align:left;padding:6px 8px;border-bottom:1px solid #e6dfd0;white-space:nowrap}
+.bus-rc-table td{padding:7px 8px;border-bottom:1px solid #f0ebe0;vertical-align:middle}
+.bus-rc-table tr:last-child td{border-bottom:none}
+.bus-rc-table .col-no{width:34px;text-align:center;color:#7a7260;font-variant-numeric:tabular-nums}
+.bus-rc-table .col-name{font-weight:800;color:#221f1a;white-space:nowrap}
+.bus-rc-table .col-flock{color:#555;white-space:nowrap}
+.bus-rc-table .col-phone{font-variant-numeric:tabular-nums;color:#555;font-size:12px;white-space:nowrap}
+.bus-rc-table .col-type{font-size:11.5px;color:#2d5a3d;font-weight:700;white-space:nowrap}
+.bus-rc-table .col-chk{width:46px;text-align:center}
+.bus-rc-box{display:inline-block;width:18px;height:18px;border:1.8px solid #55665c;border-radius:4px;vertical-align:middle;background:#fff}
+.bus-rc-preview{margin-top:12px;padding:12px;border:1px solid #cde0d3;border-radius:12px;background:#f4faf6;text-align:center}
+.bus-rc-preview img{max-width:100%;height:auto;border:1px solid #dcd4c0;border-radius:8px;margin-top:8px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+@media print{.bus-rc-controls,.bus-rc-preview{display:none !important}.bus-rc-sheet{border:none;padding:0;margin:0}.bus-rc-bus{break-inside:avoid;page-break-inside:avoid;margin-bottom:14px}}
 .bus-legs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .bus-leg{border:1px solid #e8e1d0;border-radius:9px;background:#fff;padding:7px 8px;min-width:0}
 .bus-leg.off{background:#f6f4ee;border-style:dashed}
@@ -1122,7 +1152,7 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
   </button>
   <div class="hd-home" role="button" tabindex="0" onclick="goHomeFromHeader()" onkeydown="handleHeaderHomeKey(event)" aria-label="回首頁">
-    <small>CYP135 課程系統 V8.52</small>
+    <small>CYP135 課程系統 V8.53</small>
     <h1 id="page-title">課程報名</h1>
   </div>
   <div class="hd-actions">
@@ -11054,7 +11084,7 @@ function renderPortalShell() {
    顏色欄留空即可讓某人暫時不參與分配。
 ═══════════════════════════════════════════════════════════════ */
 
-const SEAT_DIAG_VERSION = 'V8.52';
+const SEAT_DIAG_VERSION = 'V8.53';
 let sMembers = [];
 let sBigGroups = {};
 let sSeatBlocks = [{ zone: '', row: '', start: '', end: '' }];
@@ -14524,6 +14554,7 @@ async function renderBusSeatingPage(tripCode, leg, force) {
   busSeatState.trip = data.trip;
   busSeatState.people = (data.people || []).map(p => ({
     registrationId: p.registrationId, name: p.name, flock: p.flock,
+    phone: p.phone || '',
     rideType: p.rideType, stop: p.stop || '', bus: Number(p.bus) || 0
   }));
   busSeatState.orig = {};
@@ -14579,6 +14610,7 @@ function renderBusSeatShell() {
         <button class="btn btn-ghost" onclick="busSeatSetBusCount(1)">＋ 加一台車</button>
         <button class="btn btn-ghost" onclick="busSeatSetBusCount(-1)">－ 減一台</button>
         ${leg === 'back' ? '<button class="btn btn-sub full" onclick="busSeatCopyFromGo()">回程照去程編一次</button>' : ''}
+        <button class="btn btn-main full" onclick="openBusRollCallPage('${leg}', 0)">匯出點名單（去程／回程）</button>
       </div>
       <div class="bus-seat-savebar">
         <button class="btn ${dirty ? 'btn-main' : 'btn-sub'}" onclick="busSeatSave()">
@@ -14950,6 +14982,400 @@ async function busSeatSetBusCount(delta) {
 }
 
 
+
+/* ═══ 遊覽車點名單（去程／回程總覽＋匯出圖片／列印）═══ */
+let busRollCallState = { leg: 'go', busFilter: 0, showPhone: true, previewUrl: '' };
+
+async function openBusRollCallPage(leg, busFilter) {
+  const wantLeg = leg === 'back' ? 'back' : 'go';
+  busRollCallState.leg = wantLeg;
+  busRollCallState.busFilter = Number(busFilter) || 0;
+  busRollCallState.previewUrl = '';
+  const token = beginPage('busRollCall', '遊覽車點名單', true);
+
+  const key = busSeatCacheKey(busSeatState.tripCode, wantLeg);
+  if (!busSeatState.cache[key]) {
+    showLoading('載入' + busSeatLegName(wantLeg) + '點名單');
+    try {
+      const data = await post('getBusSeatingInit', { userId, tripCode: busSeatState.tripCode, leg: wantLeg }, 25000);
+      if (!isPageActive(token, 'busRollCall')) return;
+      stopLoading();
+      if (!data || data.status !== 'ok') {
+        document.getElementById('app').innerHTML =
+          '<button class="btn btn-ghost" onclick="renderBusSeatingPage(null, busSeatState.leg)">← 返回編車</button>' +
+          '<div class="card" style="margin-top:12px"><h2>載入失敗</h2><p class="meta">' + esc((data && data.message) || '載入失敗') + '</p></div>';
+        return;
+      }
+      const ppl = (data.people || []).map(p => ({
+        registrationId: p.registrationId, name: p.name, flock: p.flock,
+        phone: p.phone || '', rideType: p.rideType, stop: p.stop || '', bus: Number(p.bus) || 0
+      }));
+      const orig = {};
+      ppl.forEach(p => { orig[p.registrationId] = { bus: p.bus, stop: p.stop }; });
+      busSeatState.cache[key] = { trip: data.trip, people: ppl, orig };
+    } catch (err) {
+      if (!isPageActive(token, 'busRollCall')) return;
+      stopLoading();
+      document.getElementById('app').innerHTML =
+        '<button class="btn btn-ghost" onclick="renderBusSeatingPage(null, busSeatState.leg)">← 返回編車</button>' +
+        '<div class="card" style="margin-top:12px"><h2>載入失敗</h2><p class="meta">' + esc(err.message || err) + '</p></div>';
+      return;
+    }
+  }
+  renderBusRollCallShell();
+}
+
+function buildBusRollCallModel(leg, busFilter) {
+  const cached = busSeatState.cache[busSeatCacheKey(busSeatState.tripCode, leg)] || { trip: busSeatState.trip || {}, people: [] };
+  const t = cached.trip || {};
+  const people = cached.people || [];
+  const busCount = Math.max(1, Number(t.busCount) || 1);
+  const seatsPerBus = Number(t.seatsPerBus) || 0;
+  const stopsOrder = (t.stops || []).slice();
+  const orderStops = list => {
+    const used = {};
+    list.forEach(p => { used[p.stop || ''] = true; });
+    const merged = stopsOrder.slice();
+    Object.keys(used).forEach(st => { if (merged.indexOf(st) < 0) merged.push(st); });
+    return merged.filter(st => used[st]);
+  };
+
+  const allStopCounts = {};
+  people.forEach(p => { const s = busSeatStopLabel(p.stop); allStopCounts[s] = (allStopCounts[s] || 0) + 1; });
+
+  const sections = [];
+  for (let b = 1; b <= busCount; b++) {
+    if (busFilter && busFilter !== b) continue;
+    const mine = people.filter(p => Number(p.bus) === b);
+    const stops = orderStops(mine).map(st => {
+      const list = mine.filter(p => (p.stop || '') === st).slice()
+        .sort((a, b2) => (a.flock || '').localeCompare(b2.flock || '', 'zh-Hant') || (a.name || '').localeCompare(b2.name || '', 'zh-Hant'));
+      return { stop: busSeatStopLabel(st), people: list };
+    });
+    sections.push({ bus: b, title: '第 ' + b + ' 台', count: mine.length, seats: seatsPerBus, stops });
+  }
+  const waiting = people.filter(p => !Number(p.bus));
+  if (!busFilter && waiting.length) {
+    const stops = orderStops(waiting).map(st => ({
+      stop: busSeatStopLabel(st),
+      people: waiting.filter(p => (p.stop || '') === st).slice()
+        .sort((a, b2) => (a.flock || '').localeCompare(b2.flock || '', 'zh-Hant') || (a.name || '').localeCompare(b2.name || '', 'zh-Hant'))
+    }));
+    sections.push({ bus: 0, title: '尚未編車（未分配）', count: waiting.length, seats: 0, stops, isWaiting: true });
+  }
+  return { trip: t, leg, busCount, seatsPerBus, totalPeople: people.length, waitingCount: waiting.length, allStopCounts, sections };
+}
+
+function toggleBusRollCallPhone(checked) {
+  busRollCallState.showPhone = !!checked;
+  busRollCallState.previewUrl = '';
+  renderBusRollCallShell();
+}
+
+function renderBusRollCallShell() {
+  const m = buildBusRollCallModel(busRollCallState.leg, busRollCallState.busFilter);
+  const t = m.trip || {};
+  const legLabel = busSeatLegName(m.leg);
+  const stopWord = m.leg === 'back' ? '下車' : '上車';
+  const dirty = busSeatDirtyAll();
+  const showPhone = !!busRollCallState.showPhone;
+
+  const legTabs = [['go', '去程點名單'], ['back', '回程點名單']].map(([k, txt]) =>
+    `<button class="btn ${m.leg === k ? 'btn-main' : 'btn-ghost'}" onclick="openBusRollCallPage('${k}', ${busRollCallState.busFilter})">${txt}</button>`
+  ).join('');
+
+  const filterPills = [`<button class="bus-rc-pill${!busRollCallState.busFilter ? ' on' : ''}" onclick="openBusRollCallPage('${m.leg}', 0)">全部車次</button>`];
+  for (let b = 1; b <= m.busCount; b++) {
+    filterPills.push(`<button class="bus-rc-pill${busRollCallState.busFilter === b ? ' on' : ''}" onclick="openBusRollCallPage('${m.leg}', ${b})">第 ${b} 台</button>`);
+  }
+
+  const overviewChips = [
+    `<span class="bus-rc-chip">共 ${m.busCount} 台車</span>`,
+    `<span class="bus-rc-chip">${legLabel} ${m.totalPeople} 人</span>`
+  ];
+  if (m.waitingCount) overviewChips.push(`<span class="bus-rc-chip warn">未分配 ${m.waitingCount} 人</span>`);
+  Object.keys(m.allStopCounts).forEach(st => {
+    overviewChips.push(`<span class="bus-rc-chip">${esc(st)} ${m.allStopCounts[st]} 人</span>`);
+  });
+
+  const sectionsHtml = m.sections.map(sec => {
+    const stopSummary = sec.stops.map(s => s.stop + ' ' + s.people.length + '人').join(' · ');
+    let seq = 0;
+    const stopsHtml = sec.stops.length ? sec.stops.map(s => `
+      <div class="bus-rc-stop-head"><span>📍 ${esc(s.stop)}（${stopWord}）</span><span>${s.people.length} 人</span></div>
+      <table class="bus-rc-table">
+        <thead><tr><th class="col-no">#</th><th>姓名</th><th>雁群</th>${showPhone ? '<th>電話</th>' : ''}<th>搭乘</th><th class="col-chk">打勾</th></tr></thead>
+        <tbody>
+          ${s.people.map(p => {
+            seq++;
+            return `<tr>
+              <td class="col-no">${seq}</td>
+              <td class="col-name">${esc(p.name)}</td>
+              <td class="col-flock">${esc(p.flock || '—')}</td>
+              ${showPhone ? '<td class="col-phone">' + esc(p.phone || '—') + '</td>' : ''}
+              <td class="col-type">${esc(p.rideType || '')}</td>
+              <td class="col-chk"><span class="bus-rc-box"></span></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`).join('') : '<p class="muted" style="padding:12px">目前沒有人安排在這一台。</p>';
+
+    return `<div class="bus-rc-bus">
+      <div class="bus-rc-bus-head"${sec.isWaiting ? ' style="background:#fdf0ea;color:#b8572c"' : ''}>
+        <span>${sec.isWaiting ? '⚠️ ' : '🚌 '}${esc(sec.title)}（${sec.count}${sec.seats ? ' / ' + sec.seats : ''} 人）</span>
+        <span class="bus-rc-bus-sub">${esc(stopSummary)}</span>
+      </div>
+      ${stopsHtml}
+    </div>`;
+  }).join('');
+
+  document.getElementById('app').innerHTML = `
+    <div class="bus-rc-controls">
+      <button class="btn btn-ghost" onclick="renderBusSeatingPage(null, '${m.leg}')">← 返回編車</button>
+      <div class="card" style="margin-top:10px">
+        <h2 style="margin-bottom:4px">遊覽車點名單</h2>
+        <p class="meta" style="margin:0">可切換去程／回程與單台車次，直接匯出成高畫質圖片傳群組，或列印成紙本打勾。</p>
+        ${dirty ? '<div class="msg on warn" style="margin-top:8px">提醒：目前有 ' + dirty + ' 筆編車異動尚未儲存，下方為目前畫面上的編排。</div>' : ''}
+        <div class="bus-seg">${legTabs}</div>
+        <div class="bus-rc-filters">${filterPills.join('')}</div>
+        <label class="bus-rc-opt"><input type="checkbox" ${showPhone ? 'checked' : ''} onchange="toggleBusRollCallPhone(this.checked)"> 顯示電話（若要公開貼大群組可取消勾選）</label>
+        <div class="bus-seat-toolbar">
+          <button class="btn btn-main" onclick="exportBusRollCallImage()">匯出點名單圖片</button>
+          <button class="btn btn-sub" onclick="window.print()">列印 / 存成 PDF</button>
+        </div>
+        <div id="bus-rc-preview-slot">${busRollCallState.previewUrl ? `<div class="bus-rc-preview"><div style="font-size:13px;font-weight:800;color:#1d4e35">圖片已產生！手機可長按下方圖片儲存或分享</div><img src="${busRollCallState.previewUrl}" alt="遊覽車點名單"></div>` : ''}</div>
+      </div>
+    </div>
+    <div class="bus-rc-sheet">
+      <div class="bus-rc-banner">
+        <h3>${esc(t.tripName || '遊覽車')} — ${legLabel}點名單</h3>
+        <div class="sub">${t.tripDate ? esc(t.tripDate) + '　｜　' : ''}${busRollCallState.busFilter ? '第 ' + busRollCallState.busFilter + ' 台' : '全部車次（共 ' + m.busCount + ' 台）'}</div>
+      </div>
+      <div class="bus-rc-overview">${overviewChips.join('')}</div>
+      ${sectionsHtml}
+    </div>`;
+}
+
+function exportBusRollCallImage() {
+  const m = buildBusRollCallModel(busRollCallState.leg, busRollCallState.busFilter);
+  const t = m.trip || {};
+  const legLabel = busSeatLegName(m.leg);
+  const stopWord = m.leg === 'back' ? '下車' : '上車';
+  const showPhone = !!busRollCallState.showPhone;
+
+  const W = 960;
+  const PAD = 32;
+  const ROW_H = 44;
+  const STOP_H = 38;
+  const THEAD_H = 34;
+  const BUS_HEAD_H = 52;
+  const HEADER_H = 112;
+  const SUMMARY_H = 62;
+
+  // 先精算總高度，避免截斷或底部大留白
+  let totalH = PAD + HEADER_H + 14 + SUMMARY_H + 14;
+  m.sections.forEach(sec => {
+    totalH += BUS_HEAD_H;
+    if (!sec.stops.length) {
+      totalH += 48;
+    } else {
+      sec.stops.forEach(s => {
+        totalH += STOP_H + THEAD_H + s.people.length * ROW_H;
+      });
+    }
+    totalH += 22;
+  });
+  totalH += PAD;
+
+  const scale = totalH > 4200 ? 1.5 : 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(W * scale);
+  canvas.height = Math.round(totalH * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+
+  const rr = (x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+
+  // 背景
+  ctx.fillStyle = '#f7f4ec';
+  ctx.fillRect(0, 0, W, totalH);
+
+  let y = PAD;
+  // 頂部標題橫幅
+  const grad = ctx.createLinearGradient(PAD, y, W - PAD, y + HEADER_H);
+  grad.addColorStop(0, '#1d4e35');
+  grad.addColorStop(1, '#2b6a49');
+  rr(PAD, y, W - PAD * 2, HEADER_H, 16);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 30px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.fillText((t.tripName || '遊覽車') + ' — ' + legLabel + '點名單', PAD + 26, y + 40);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.font = '600 18px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+  const scopeTxt = busRollCallState.busFilter ? ('第 ' + busRollCallState.busFilter + ' 台') : ('全部車次（共 ' + m.busCount + ' 台）');
+  ctx.fillText((t.tripDate ? t.tripDate + '　｜　' : '') + scopeTxt + '　｜　本程共 ' + m.totalPeople + ' 人', PAD + 26, y + 80);
+  y += HEADER_H + 14;
+
+  // 總覽摘要條
+  rr(PAD, y, W - PAD * 2, SUMMARY_H, 12);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.strokeStyle = '#dce5df';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  const stopSumTxt = Object.keys(m.allStopCounts).map(st => st + ' ' + m.allStopCounts[st] + '人').join('　·　');
+  ctx.fillStyle = '#1d4e35';
+  ctx.font = '700 17px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+  ctx.fillText('各站總人數：' + (stopSumTxt || '尚無資料') + (m.waitingCount ? '　｜　未分配 ' + m.waitingCount + '人' : ''), PAD + 20, y + SUMMARY_H / 2, W - PAD * 2 - 40);
+  y += SUMMARY_H + 14;
+
+  // 欄寬座標
+  const xL = PAD;
+  const cW = W - PAD * 2;
+  const colNo = xL + 36;
+  const colName = xL + 84;
+  const colFlock = xL + (showPhone ? 255 : 320);
+  const colPhone = xL + 430;
+  const colType = xL + (showPhone ? 650 : 590);
+  const colChk = xL + cW - 54;
+
+  m.sections.forEach(sec => {
+    const secH = BUS_HEAD_H + (sec.stops.length ? sec.stops.reduce((a, s) => a + STOP_H + THEAD_H + s.people.length * ROW_H, 0) : 48);
+    rr(xL, y, cW, secH, 14);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = '#d9d2c0';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 車次頭
+    ctx.save();
+    rr(xL, y, cW, secH, 14);
+    ctx.clip();
+    ctx.fillStyle = sec.isWaiting ? '#fdf0ea' : '#e6f2eb';
+    ctx.fillRect(xL, y, cW, BUS_HEAD_H);
+    ctx.fillStyle = sec.isWaiting ? '#b8572c' : '#19472f';
+    ctx.font = '900 22px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+    ctx.fillText(sec.title + '（' + sec.count + (sec.seats ? ' / ' + sec.seats : '') + ' 人）', xL + 20, y + BUS_HEAD_H / 2);
+    const rightInfo = sec.stops.map(s => s.stop + ' ' + s.people.length + '人').join(' · ');
+    ctx.font = '700 15px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = sec.isWaiting ? '#9a4823' : '#3f6350';
+    ctx.fillText(rightInfo, xL + cW - 20, y + BUS_HEAD_H / 2, cW * 0.52);
+    ctx.textAlign = 'left';
+    y += BUS_HEAD_H;
+
+    if (!sec.stops.length) {
+      ctx.fillStyle = '#8a8170';
+      ctx.font = '500 17px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+      ctx.fillText('目前沒有人安排在這一台。', xL + 20, y + 24);
+      y += 48;
+    } else {
+      let seq = 0;
+      sec.stops.forEach(s => {
+        // 站點列
+        ctx.fillStyle = '#f6f2e7';
+        ctx.fillRect(xL, y, cW, STOP_H);
+        ctx.fillStyle = '#4d4537';
+        ctx.font = '800 17px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+        ctx.fillText('📍 ' + s.stop + '（' + stopWord + '）', xL + 20, y + STOP_H / 2);
+        ctx.textAlign = 'right';
+        ctx.fillText(s.people.length + ' 人', xL + cW - 20, y + STOP_H / 2);
+        ctx.textAlign = 'left';
+        y += STOP_H;
+
+        // 表頭列
+        ctx.fillStyle = '#fbfaf6';
+        ctx.fillRect(xL, y, cW, THEAD_H);
+        ctx.fillStyle = '#70695b';
+        ctx.font = '700 14px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('#', colNo, y + THEAD_H / 2);
+        ctx.textAlign = 'left';
+        ctx.fillText('姓名', colName, y + THEAD_H / 2);
+        ctx.fillText('雁群', colFlock, y + THEAD_H / 2);
+        if (showPhone) ctx.fillText('電話', colPhone, y + THEAD_H / 2);
+        ctx.fillText('搭乘', colType, y + THEAD_H / 2);
+        ctx.textAlign = 'center';
+        ctx.fillText('打勾', colChk, y + THEAD_H / 2);
+        ctx.textAlign = 'left';
+        y += THEAD_H;
+
+        s.people.forEach((p, idx) => {
+          seq++;
+          if (idx % 2 === 1) {
+            ctx.fillStyle = '#fcfbf8';
+            ctx.fillRect(xL, y, cW, ROW_H);
+          }
+          ctx.strokeStyle = '#eee8da';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(xL, y); ctx.lineTo(xL + cW, y); ctx.stroke();
+
+          const mid = y + ROW_H / 2;
+          ctx.fillStyle = '#7a7260';
+          ctx.font = '700 16px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(seq), colNo, mid);
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#1f1c17';
+          ctx.font = '800 18px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+          ctx.fillText(p.name || '', colName, mid, 160);
+
+          ctx.fillStyle = '#4e4a42';
+          ctx.font = '600 16px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+          ctx.fillText(p.flock || '—', colFlock, mid, 160);
+          if (showPhone) ctx.fillText(p.phone || '—', colPhone, mid, 200);
+
+          ctx.fillStyle = '#23593c';
+          ctx.font = '700 15px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+          ctx.fillText(p.rideType || '', colType, mid, 120);
+
+          // 打勾方框
+          rr(colChk - 11, mid - 11, 22, 22, 5);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#4c6155';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          y += ROW_H;
+        });
+      });
+    }
+    ctx.restore();
+    y += 22;
+  });
+
+  const dataUrl = canvas.toDataURL('image/png');
+  busRollCallState.previewUrl = dataUrl;
+  const slot = document.getElementById('bus-rc-preview-slot');
+  if (slot) {
+    slot.innerHTML = `<div class="bus-rc-preview"><div style="font-size:13px;font-weight:800;color:#1d4e35">圖片已產生！手機可長按下方圖片儲存或分享</div><img src="${dataUrl}" alt="遊覽車點名單"></div>`;
+  }
+  try {
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    const safeName = (t.tripName || '遊覽車').replace(/[\\/:*?"<>|]/g, '_');
+    a.download = safeName + '_' + legLabel + (busRollCallState.busFilter ? '_第' + busRollCallState.busFilter + '台' : '') + '_點名單.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (e) {}
+  showMsg('點名單圖片已產生（手機若沒自動下載，長按預覽圖即可儲存）。', 'ok');
+}
 
 /* ═══ 遊覽車外部名單匯入 ═══════════════════════════════════
    另外一間教室要跟我們一起搭車：他們給一份試算表，從這裡進來。
