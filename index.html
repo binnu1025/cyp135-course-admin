@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>CYP135 課程報名 V8.53</title>
+  <title>CYP135 課程報名 V8.54</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#114D39">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -430,6 +430,18 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
 .bus-rc-box{display:inline-block;width:18px;height:18px;border:1.8px solid #55665c;border-radius:4px;vertical-align:middle;background:#fff}
 .bus-rc-preview{margin-top:12px;padding:12px;border:1px solid #cde0d3;border-radius:12px;background:#f4faf6;text-align:center}
 .bus-rc-preview img{max-width:100%;height:auto;border:1px solid #dcd4c0;border-radius:8px;margin-top:8px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.bus-trip-list{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.bus-trip-card{border:1px solid #e2dac6;border-radius:14px;background:#fffdf8;padding:14px;display:flex;flex-direction:column;gap:10px}
+.bus-trip-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.bus-trip-title{font-size:16.5px;font-weight:900;color:#1d4e35;line-height:1.35}
+.bus-trip-code{font-size:12px;font-weight:700;color:#7a7260;margin-left:6px;white-space:nowrap}
+.bus-trip-badges{display:flex;flex-wrap:wrap;gap:5px;flex-shrink:0}
+.bus-trip-badge{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:#e8f3ec;color:#1f5137;white-space:nowrap}
+.bus-trip-badge.closed{background:#f3e7e6;color:#a6362c}
+.bus-trip-meta{font-size:13px;color:#5d5648;line-height:1.65;background:#f7f4eb;border-radius:10px;padding:8px 10px}
+.bus-trip-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bus-trip-actions .btn{margin:0;height:38px;font-size:13.5px;font-weight:800}
+.bus-trip-actions .full{grid-column:1 / -1}
 @media print{.bus-rc-controls,.bus-rc-preview{display:none !important}.bus-rc-sheet{border:none;padding:0;margin:0}.bus-rc-bus{break-inside:avoid;page-break-inside:avoid;margin-bottom:14px}}
 .bus-legs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .bus-leg{border:1px solid #e8e1d0;border-radius:9px;background:#fff;padding:7px 8px;min-width:0}
@@ -1152,7 +1164,7 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
   </button>
   <div class="hd-home" role="button" tabindex="0" onclick="goHomeFromHeader()" onkeydown="handleHeaderHomeKey(event)" aria-label="回首頁">
-    <small>CYP135 課程系統 V8.53</small>
+    <small>CYP135 課程系統 V8.54</small>
     <h1 id="page-title">課程報名</h1>
   </div>
   <div class="hd-actions">
@@ -11084,7 +11096,7 @@ function renderPortalShell() {
    顏色欄留空即可讓某人暫時不參與分配。
 ═══════════════════════════════════════════════════════════════ */
 
-const SEAT_DIAG_VERSION = 'V8.53';
+const SEAT_DIAG_VERSION = 'V8.54';
 let sMembers = [];
 let sBigGroups = {};
 let sSeatBlocks = [{ zone: '', row: '', start: '', end: '' }];
@@ -13683,25 +13695,27 @@ function renderBusAdminShell() {
   const trips = busAdminState.trips || [];
 
   const list = trips.length
-    ? `<div class="promo-manager-list">${trips.map(t => {
+    ? `<div class="bus-trip-list">${trips.map(t => {
         const u = t.usage || {};
         return `
-        <div class="promo-manager-item">
-          <div>
-            <div class="promo-manager-item-title">${esc(t.tripName)}　<span class="muted">${esc(t.tripCode)}</span></div>
-            <div class="promo-manager-item-meta">
-              ${esc(t.tripDate || '日期未設定')}　·　來回 $${Number(t.roundPrice) || 0}　·　單程 $${Number(t.singlePrice) || 0}<br>
-              去程 ${Number(u.goUsed) || 0}/${Number(t.goLimit) || '∞'}　·　回程 ${Number(u.backUsed) || 0}/${Number(t.backLimit) || '∞'}
-              ${t.allowSingle ? '　·　<b>單程已開放</b>' : '　·　只收來回'}
-              ${t.open ? '' : '　·　<b>已關閉報名</b>'}
+        <div class="bus-trip-card">
+          <div class="bus-trip-head">
+            <div class="bus-trip-title">${esc(t.tripName)}<span class="bus-trip-code">${esc(t.tripCode)}</span></div>
+            <div class="bus-trip-badges">
+              <span class="bus-trip-badge">${t.allowSingle ? '單程已開放' : '只收來回'}</span>
+              ${t.open ? '' : '<span class="bus-trip-badge closed">已關閉報名</span>'}
             </div>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="btn btn-main" style="margin:0;height:38px" onclick="renderBusRosterPage('${esc(t.tripCode)}', true)">名單</button>
-            <button class="btn btn-sub" style="margin:0;height:38px" onclick="renderBusSeatingPage('${esc(t.tripCode)}', 'go')">編車</button>
-            <button class="btn btn-sub" style="margin:0;height:38px" onclick="busAdminEdit('${esc(t.tripCode)}')">編輯</button>
-            <button class="btn btn-sub" style="margin:0;height:38px" onclick="renderBusImportPage('${esc(t.tripCode)}')">匯入名單</button>
-            <button class="btn ${t.allowSingle ? 'btn-warn' : 'btn-ghost'}" style="margin:0;height:38px"
+          <div class="bus-trip-meta">
+            ${esc(t.tripDate || '日期未設定')}　·　來回 $${Number(t.roundPrice) || 0}　·　單程 $${Number(t.singlePrice) || 0}<br>
+            去程 ${Number(u.goUsed) || 0} / ${Number(t.goLimit) || '∞'}　·　回程 ${Number(u.backUsed) || 0} / ${Number(t.backLimit) || '∞'}
+          </div>
+          <div class="bus-trip-actions">
+            <button class="btn btn-main" onclick="renderBusRosterPage('${esc(t.tripCode)}', true)">名單</button>
+            <button class="btn btn-sub" onclick="renderBusSeatingPage('${esc(t.tripCode)}', 'go')">編車</button>
+            <button class="btn btn-ghost" onclick="busAdminEdit('${esc(t.tripCode)}')">編輯行程</button>
+            <button class="btn btn-ghost" onclick="renderBusImportPage('${esc(t.tripCode)}')">匯入名單</button>
+            <button class="btn full ${t.allowSingle ? 'btn-warn' : 'btn-sub'}"
               onclick="busToggleSingle('${esc(t.tripCode)}', ${t.allowSingle ? 'false' : 'true'})">
               ${t.allowSingle ? '關閉單程' : '開放單程'}
             </button>
@@ -14984,13 +14998,14 @@ async function busSeatSetBusCount(delta) {
 
 
 /* ═══ 遊覽車點名單（去程／回程總覽＋匯出圖片／列印）═══ */
-let busRollCallState = { leg: 'go', busFilter: 0, showPhone: true, previewUrl: '' };
+let busRollCallState = { leg: 'go', busFilter: 0, showPhone: true, previews: [] };
+let jsPdfLoading = null;
 
 async function openBusRollCallPage(leg, busFilter) {
   const wantLeg = leg === 'back' ? 'back' : 'go';
   busRollCallState.leg = wantLeg;
   busRollCallState.busFilter = Number(busFilter) || 0;
-  busRollCallState.previewUrl = '';
+  busRollCallState.previews = [];
   const token = beginPage('busRollCall', '遊覽車點名單', true);
 
   const key = busSeatCacheKey(busSeatState.tripCode, wantLeg);
@@ -15068,7 +15083,7 @@ function buildBusRollCallModel(leg, busFilter) {
 
 function toggleBusRollCallPhone(checked) {
   busRollCallState.showPhone = !!checked;
-  busRollCallState.previewUrl = '';
+  busRollCallState.previews = [];
   renderBusRollCallShell();
 }
 
@@ -15134,16 +15149,16 @@ function renderBusRollCallShell() {
       <button class="btn btn-ghost" onclick="renderBusSeatingPage(null, '${m.leg}')">← 返回編車</button>
       <div class="card" style="margin-top:10px">
         <h2 style="margin-bottom:4px">遊覽車點名單</h2>
-        <p class="meta" style="margin:0">可切換去程／回程與單台車次，直接匯出成高畫質圖片傳群組，或列印成紙本打勾。</p>
+        <p class="meta" style="margin:0">可切換去程／回程與單台車次，匯出高畫質圖片（每台車各一張最清晰）或直接存成 PDF。</p>
         ${dirty ? '<div class="msg on warn" style="margin-top:8px">提醒：目前有 ' + dirty + ' 筆編車異動尚未儲存，下方為目前畫面上的編排。</div>' : ''}
         <div class="bus-seg">${legTabs}</div>
         <div class="bus-rc-filters">${filterPills.join('')}</div>
         <label class="bus-rc-opt"><input type="checkbox" ${showPhone ? 'checked' : ''} onchange="toggleBusRollCallPhone(this.checked)"> 顯示電話（若要公開貼大群組可取消勾選）</label>
         <div class="bus-seat-toolbar">
-          <button class="btn btn-main" onclick="exportBusRollCallImage()">匯出點名單圖片</button>
-          <button class="btn btn-sub" onclick="window.print()">列印 / 存成 PDF</button>
+          <button class="btn btn-main" onclick="exportBusRollCallImage()">匯出高畫質圖片</button>
+          <button class="btn btn-sub" onclick="exportBusRollCallPdf()">存成 PDF</button>
         </div>
-        <div id="bus-rc-preview-slot">${busRollCallState.previewUrl ? `<div class="bus-rc-preview"><div style="font-size:13px;font-weight:800;color:#1d4e35">圖片已產生！手機可長按下方圖片儲存或分享</div><img src="${busRollCallState.previewUrl}" alt="遊覽車點名單"></div>` : ''}</div>
+        <div id="bus-rc-preview-slot">${renderBusRollCallPreviewsHtml()}</div>
       </div>
     </div>
     <div class="bus-rc-sheet">
@@ -15156,38 +15171,40 @@ function renderBusRollCallShell() {
     </div>`;
 }
 
-function exportBusRollCallImage() {
-  const m = buildBusRollCallModel(busRollCallState.leg, busRollCallState.busFilter);
+function renderBusRollCallPreviewsHtml() {
+  const list = busRollCallState.previews || [];
+  if (!list.length) return '';
+  return '<div class="bus-rc-preview">' +
+    '<div style="font-size:13px;font-weight:800;color:#1d4e35">高畫質圖片已產生（共 ' + list.length + ' 張，每台車獨立一張最清晰；手機長按圖片即可儲存）</div>' +
+    list.map(item =>
+      '<div style="margin-top:10px;text-align:left"><div style="font-size:12px;font-weight:800;color:#4e6d5b">' + esc(item.label) + '</div>' +
+      '<img src="' + item.url + '" alt="' + esc(item.label) + '"></div>'
+    ).join('') +
+    '</div>';
+}
+
+// 繪製單一張超高畫質點名單 Canvas（寬度 1160px × 2x = 2320px，避免多台合在一張超長圖被 LINE 壓縮變糊）
+function buildBusRollCallCanvas(m, sec, showPhone) {
   const t = m.trip || {};
   const legLabel = busSeatLegName(m.leg);
   const stopWord = m.leg === 'back' ? '下車' : '上車';
-  const showPhone = !!busRollCallState.showPhone;
 
-  const W = 960;
-  const PAD = 32;
-  const ROW_H = 44;
-  const STOP_H = 38;
-  const THEAD_H = 34;
-  const BUS_HEAD_H = 52;
-  const HEADER_H = 112;
-  const SUMMARY_H = 62;
+  const W = 1160;
+  const PAD = 36;
+  const HEADER_H = 122;
+  const SUMMARY_H = 66;
+  const BUS_HEAD_H = 58;
+  const STOP_H = 44;
+  const THEAD_H = 38;
+  const ROW_H = 48;
 
-  // 先精算總高度，避免截斷或底部大留白
-  let totalH = PAD + HEADER_H + 14 + SUMMARY_H + 14;
-  m.sections.forEach(sec => {
-    totalH += BUS_HEAD_H;
-    if (!sec.stops.length) {
-      totalH += 48;
-    } else {
-      sec.stops.forEach(s => {
-        totalH += STOP_H + THEAD_H + s.people.length * ROW_H;
-      });
-    }
-    totalH += 22;
-  });
-  totalH += PAD;
+  const secBodyH = sec.stops.length
+    ? sec.stops.reduce((a, s) => a + STOP_H + THEAD_H + s.people.length * ROW_H, 0)
+    : 56;
+  const totalH = PAD + HEADER_H + 16 + SUMMARY_H + 16 + BUS_HEAD_H + secBodyH + PAD;
 
-  const scale = totalH > 4200 ? 1.5 : 2;
+  // 單台車（約 43 人）高度約 2500px，固定用 2x 高清渲染（2320px 寬），文字銳利不糊！
+  const scale = totalH > 5500 ? 1.5 : 2;
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(W * scale);
   canvas.height = Math.round(totalH * scale);
@@ -15204,177 +15221,251 @@ function exportBusRollCallImage() {
     ctx.closePath();
   };
 
-  // 背景
   ctx.fillStyle = '#f7f4ec';
   ctx.fillRect(0, 0, W, totalH);
 
   let y = PAD;
-  // 頂部標題橫幅
+  const cW = W - PAD * 2;
   const grad = ctx.createLinearGradient(PAD, y, W - PAD, y + HEADER_H);
   grad.addColorStop(0, '#1d4e35');
   grad.addColorStop(1, '#2b6a49');
-  rr(PAD, y, W - PAD * 2, HEADER_H, 16);
+  rr(PAD, y, cW, HEADER_H, 18);
   ctx.fillStyle = grad;
   ctx.fill();
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = '900 30px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+  ctx.font = '900 34px "Noto Sans TC","Microsoft JhengHei",sans-serif';
   ctx.textBaseline = 'middle';
-  ctx.fillText((t.tripName || '遊覽車') + ' — ' + legLabel + '點名單', PAD + 26, y + 40);
+  ctx.fillText((t.tripName || '遊覽車') + ' — ' + legLabel + '點名單', PAD + 28, y + 44);
 
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  ctx.font = '600 18px "Noto Sans TC","Microsoft JhengHei",sans-serif';
-  const scopeTxt = busRollCallState.busFilter ? ('第 ' + busRollCallState.busFilter + ' 台') : ('全部車次（共 ' + m.busCount + ' 台）');
-  ctx.fillText((t.tripDate ? t.tripDate + '　｜　' : '') + scopeTxt + '　｜　本程共 ' + m.totalPeople + ' 人', PAD + 26, y + 80);
-  y += HEADER_H + 14;
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.font = '700 20px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+  ctx.fillText((t.tripDate ? t.tripDate + '　｜　' : '') + sec.title + '（本程共 ' + m.busCount + ' 台・' + m.totalPeople + ' 人）', PAD + 28, y + 88);
+  y += HEADER_H + 16;
 
   // 總覽摘要條
-  rr(PAD, y, W - PAD * 2, SUMMARY_H, 12);
+  rr(PAD, y, cW, SUMMARY_H, 12);
   ctx.fillStyle = '#ffffff';
   ctx.fill();
-  ctx.strokeStyle = '#dce5df';
+  ctx.strokeStyle = '#d5e2da';
   ctx.lineWidth = 1.5;
   ctx.stroke();
-  const stopSumTxt = Object.keys(m.allStopCounts).map(st => st + ' ' + m.allStopCounts[st] + '人').join('　·　');
+  const stopSumTxt = sec.stops.map(s => s.stop + ' ' + s.people.length + '人').join('　·　');
   ctx.fillStyle = '#1d4e35';
+  ctx.font = '700 19px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+  ctx.fillText('本車各站：' + (stopSumTxt || '尚無乘客'), PAD + 22, y + SUMMARY_H / 2, cW - 44);
+  y += SUMMARY_H + 16;
+
+  // 車次外框
+  const secH = BUS_HEAD_H + secBodyH;
+  rr(PAD, y, cW, secH, 16);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.strokeStyle = '#d6cebc';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.save();
+  rr(PAD, y, cW, secH, 16);
+  ctx.clip();
+
+  // 車次標題列
+  ctx.fillStyle = sec.isWaiting ? '#fdf0ea' : '#e6f2eb';
+  ctx.fillRect(PAD, y, cW, BUS_HEAD_H);
+  ctx.fillStyle = sec.isWaiting ? '#b8572c' : '#18452d';
+  ctx.font = '900 25px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+  ctx.fillText(sec.title + '（' + sec.count + (sec.seats ? ' / ' + sec.seats : '') + ' 人）', PAD + 22, y + BUS_HEAD_H / 2);
+  ctx.textAlign = 'right';
   ctx.font = '700 17px "Noto Sans TC","Microsoft JhengHei",sans-serif';
-  ctx.fillText('各站總人數：' + (stopSumTxt || '尚無資料') + (m.waitingCount ? '　｜　未分配 ' + m.waitingCount + '人' : ''), PAD + 20, y + SUMMARY_H / 2, W - PAD * 2 - 40);
-  y += SUMMARY_H + 14;
+  ctx.fillStyle = sec.isWaiting ? '#9a4823' : '#3d614e';
+  ctx.fillText(legLabel + ' ' + stopWord + '點名表', PAD + cW - 22, y + BUS_HEAD_H / 2);
+  ctx.textAlign = 'left';
+  y += BUS_HEAD_H;
 
-  // 欄寬座標
-  const xL = PAD;
-  const cW = W - PAD * 2;
-  const colNo = xL + 36;
-  const colName = xL + 84;
-  const colFlock = xL + (showPhone ? 255 : 320);
-  const colPhone = xL + 430;
-  const colType = xL + (showPhone ? 650 : 590);
-  const colChk = xL + cW - 54;
+  const colNo = PAD + 42;
+  const colName = PAD + 98;
+  const colFlock = PAD + (showPhone ? 300 : 380);
+  const colPhone = PAD + 510;
+  const colType = PAD + (showPhone ? 780 : 720);
+  const colChk = PAD + cW - 64;
 
-  m.sections.forEach(sec => {
-    const secH = BUS_HEAD_H + (sec.stops.length ? sec.stops.reduce((a, s) => a + STOP_H + THEAD_H + s.people.length * ROW_H, 0) : 48);
-    rr(xL, y, cW, secH, 14);
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-    ctx.strokeStyle = '#d9d2c0';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+  if (!sec.stops.length) {
+    ctx.fillStyle = '#8a8170';
+    ctx.font = '600 19px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+    ctx.fillText('目前沒有人安排在這一台。', PAD + 24, y + 28);
+  } else {
+    let seq = 0;
+    sec.stops.forEach(s => {
+      ctx.fillStyle = '#f5f0e4';
+      ctx.fillRect(PAD, y, cW, STOP_H);
+      ctx.fillStyle = '#484033';
+      ctx.font = '800 20px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+      ctx.fillText('📍 ' + s.stop + '（' + stopWord + '）', PAD + 22, y + STOP_H / 2);
+      ctx.textAlign = 'right';
+      ctx.fillText(s.people.length + ' 人', PAD + cW - 22, y + STOP_H / 2);
+      ctx.textAlign = 'left';
+      y += STOP_H;
 
-    // 車次頭
-    ctx.save();
-    rr(xL, y, cW, secH, 14);
-    ctx.clip();
-    ctx.fillStyle = sec.isWaiting ? '#fdf0ea' : '#e6f2eb';
-    ctx.fillRect(xL, y, cW, BUS_HEAD_H);
-    ctx.fillStyle = sec.isWaiting ? '#b8572c' : '#19472f';
-    ctx.font = '900 22px "Noto Sans TC","Microsoft JhengHei",sans-serif';
-    ctx.fillText(sec.title + '（' + sec.count + (sec.seats ? ' / ' + sec.seats : '') + ' 人）', xL + 20, y + BUS_HEAD_H / 2);
-    const rightInfo = sec.stops.map(s => s.stop + ' ' + s.people.length + '人').join(' · ');
-    ctx.font = '700 15px "Noto Sans TC","Microsoft JhengHei",sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillStyle = sec.isWaiting ? '#9a4823' : '#3f6350';
-    ctx.fillText(rightInfo, xL + cW - 20, y + BUS_HEAD_H / 2, cW * 0.52);
-    ctx.textAlign = 'left';
-    y += BUS_HEAD_H;
+      ctx.fillStyle = '#fbfaf6';
+      ctx.fillRect(PAD, y, cW, THEAD_H);
+      ctx.fillStyle = '#6c6557';
+      ctx.font = '700 16px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('#', colNo, y + THEAD_H / 2);
+      ctx.textAlign = 'left';
+      ctx.fillText('姓名', colName, y + THEAD_H / 2);
+      ctx.fillText('雁群', colFlock, y + THEAD_H / 2);
+      if (showPhone) ctx.fillText('電話', colPhone, y + THEAD_H / 2);
+      ctx.fillText('搭乘', colType, y + THEAD_H / 2);
+      ctx.textAlign = 'center';
+      ctx.fillText('打勾', colChk, y + THEAD_H / 2);
+      ctx.textAlign = 'left';
+      y += THEAD_H;
 
-    if (!sec.stops.length) {
-      ctx.fillStyle = '#8a8170';
-      ctx.font = '500 17px "Noto Sans TC","Microsoft JhengHei",sans-serif';
-      ctx.fillText('目前沒有人安排在這一台。', xL + 20, y + 24);
-      y += 48;
-    } else {
-      let seq = 0;
-      sec.stops.forEach(s => {
-        // 站點列
-        ctx.fillStyle = '#f6f2e7';
-        ctx.fillRect(xL, y, cW, STOP_H);
-        ctx.fillStyle = '#4d4537';
-        ctx.font = '800 17px "Noto Sans TC","Microsoft JhengHei",sans-serif';
-        ctx.fillText('📍 ' + s.stop + '（' + stopWord + '）', xL + 20, y + STOP_H / 2);
-        ctx.textAlign = 'right';
-        ctx.fillText(s.people.length + ' 人', xL + cW - 20, y + STOP_H / 2);
-        ctx.textAlign = 'left';
-        y += STOP_H;
+      s.people.forEach((p, idx) => {
+        seq++;
+        if (idx % 2 === 1) {
+          ctx.fillStyle = '#fbfaf6';
+          ctx.fillRect(PAD, y, cW, ROW_H);
+        }
+        ctx.strokeStyle = '#ece6d8';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(PAD + cW, y); ctx.stroke();
 
-        // 表頭列
-        ctx.fillStyle = '#fbfaf6';
-        ctx.fillRect(xL, y, cW, THEAD_H);
-        ctx.fillStyle = '#70695b';
-        ctx.font = '700 14px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+        const mid = y + ROW_H / 2;
+        ctx.fillStyle = '#7a7260';
+        ctx.font = '700 18px "Noto Sans TC","Microsoft JhengHei",sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('#', colNo, y + THEAD_H / 2);
+        ctx.fillText(String(seq), colNo, mid);
+
         ctx.textAlign = 'left';
-        ctx.fillText('姓名', colName, y + THEAD_H / 2);
-        ctx.fillText('雁群', colFlock, y + THEAD_H / 2);
-        if (showPhone) ctx.fillText('電話', colPhone, y + THEAD_H / 2);
-        ctx.fillText('搭乘', colType, y + THEAD_H / 2);
-        ctx.textAlign = 'center';
-        ctx.fillText('打勾', colChk, y + THEAD_H / 2);
-        ctx.textAlign = 'left';
-        y += THEAD_H;
+        ctx.fillStyle = '#1b1814';
+        ctx.font = '800 21px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+        ctx.fillText(p.name || '', colName, mid, 190);
 
-        s.people.forEach((p, idx) => {
-          seq++;
-          if (idx % 2 === 1) {
-            ctx.fillStyle = '#fcfbf8';
-            ctx.fillRect(xL, y, cW, ROW_H);
-          }
-          ctx.strokeStyle = '#eee8da';
-          ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(xL, y); ctx.lineTo(xL + cW, y); ctx.stroke();
+        ctx.fillStyle = '#4a463e';
+        ctx.font = '600 19px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+        ctx.fillText(p.flock || '—', colFlock, mid, 195);
+        if (showPhone) ctx.fillText(p.phone || '—', colPhone, mid, 250);
 
-          const mid = y + ROW_H / 2;
-          ctx.fillStyle = '#7a7260';
-          ctx.font = '700 16px "Noto Sans TC","Microsoft JhengHei",sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(String(seq), colNo, mid);
+        ctx.fillStyle = '#1f5538';
+        ctx.font = '700 18px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+        ctx.fillText(p.rideType || '', colType, mid, 140);
 
-          ctx.textAlign = 'left';
-          ctx.fillStyle = '#1f1c17';
-          ctx.font = '800 18px "Noto Sans TC","Microsoft JhengHei",sans-serif';
-          ctx.fillText(p.name || '', colName, mid, 160);
+        rr(colChk - 13, mid - 13, 26, 26, 5);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#485d51';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
 
-          ctx.fillStyle = '#4e4a42';
-          ctx.font = '600 16px "Noto Sans TC","Microsoft JhengHei",sans-serif';
-          ctx.fillText(p.flock || '—', colFlock, mid, 160);
-          if (showPhone) ctx.fillText(p.phone || '—', colPhone, mid, 200);
-
-          ctx.fillStyle = '#23593c';
-          ctx.font = '700 15px "Noto Sans TC","Microsoft JhengHei",sans-serif';
-          ctx.fillText(p.rideType || '', colType, mid, 120);
-
-          // 打勾方框
-          rr(colChk - 11, mid - 11, 22, 22, 5);
-          ctx.fillStyle = '#ffffff';
-          ctx.fill();
-          ctx.strokeStyle = '#4c6155';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-
-          y += ROW_H;
-        });
+        y += ROW_H;
       });
-    }
-    ctx.restore();
-    y += 22;
+    });
+  }
+  ctx.restore();
+  return canvas;
+}
+
+function exportBusRollCallImage() {
+  const m = buildBusRollCallModel(busRollCallState.leg, busRollCallState.busFilter);
+  const t = m.trip || {};
+  const legLabel = busSeatLegName(m.leg);
+  const showPhone = !!busRollCallState.showPhone;
+  const safeName = (t.tripName || '遊覽車').replace(/[\\/:*?"<>|]/g, '_');
+
+  const previews = [];
+  m.sections.forEach(sec => {
+    const canvas = buildBusRollCallCanvas(m, sec, showPhone);
+    const url = canvas.toDataURL('image/png');
+    const fileName = safeName + '_' + legLabel + '_' + sec.title.replace(/\s+/g, '') + '_點名單.png';
+    previews.push({ label: sec.title + '（' + sec.count + ' 人）', url, fileName });
   });
 
-  const dataUrl = canvas.toDataURL('image/png');
-  busRollCallState.previewUrl = dataUrl;
+  busRollCallState.previews = previews;
   const slot = document.getElementById('bus-rc-preview-slot');
-  if (slot) {
-    slot.innerHTML = `<div class="bus-rc-preview"><div style="font-size:13px;font-weight:800;color:#1d4e35">圖片已產生！手機可長按下方圖片儲存或分享</div><img src="${dataUrl}" alt="遊覽車點名單"></div>`;
-  }
+  if (slot) slot.innerHTML = renderBusRollCallPreviewsHtml();
+
+  previews.forEach((item, idx) => {
+    setTimeout(() => {
+      try {
+        const a = document.createElement('a');
+        a.href = item.url;
+        a.download = item.fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } catch (e) {}
+    }, idx * 220);
+  });
+  showMsg('已產生 ' + previews.length + ' 張高畫質點名單圖片（手機長按下方預覽圖即可儲存）。', 'ok');
+}
+
+function ensureJsPdfLoaded() {
+  if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+  if (jsPdfLoading) return jsPdfLoading;
+  jsPdfLoading = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    s.onload = () => (window.jspdf && window.jspdf.jsPDF) ? resolve(window.jspdf.jsPDF) : reject(new Error('PDF 元件載入失敗'));
+    s.onerror = () => reject(new Error('無法載入 PDF 元件，請確認網路連線'));
+    document.head.appendChild(s);
+  }).catch(err => { jsPdfLoading = null; throw err; });
+  return jsPdfLoading;
+}
+
+async function exportBusRollCallPdf() {
+  showActionLock('正在產生 PDF', '請稍候，正在排版高畫質 A4 點名單 PDF。');
   try {
-    const a = document.createElement('a');
-    a.href = dataUrl;
+    const JsPDF = await ensureJsPdfLoaded();
+    const m = buildBusRollCallModel(busRollCallState.leg, busRollCallState.busFilter);
+    const t = m.trip || {};
+    const legLabel = busSeatLegName(m.leg);
+    const showPhone = !!busRollCallState.showPhone;
     const safeName = (t.tripName || '遊覽車').replace(/[\\/:*?"<>|]/g, '_');
-    a.download = safeName + '_' + legLabel + (busRollCallState.busFilter ? '_第' + busRollCallState.busFilter + '台' : '') + '_點名單.png';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  } catch (e) {}
-  showMsg('點名單圖片已產生（手機若沒自動下載，長按預覽圖即可儲存）。', 'ok');
+
+    const pdf = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const margin = 8;
+    const usableW = pageW - margin * 2;
+    const usableH = pageH - margin * 2;
+    let firstPage = true;
+
+    m.sections.forEach(sec => {
+      const fullCanvas = buildBusRollCallCanvas(m, sec, showPhone);
+      const pxPerMm = fullCanvas.width / usableW;
+      const slicePxH = Math.floor(usableH * pxPerMm);
+      let offsetY = 0;
+
+      while (offsetY < fullCanvas.height) {
+        if (!firstPage) pdf.addPage();
+        firstPage = false;
+
+        const h = Math.min(slicePxH, fullCanvas.height - offsetY);
+        const pageCanvas = document.createElement('canvas');
+        pageCanvas.width = fullCanvas.width;
+        pageCanvas.height = h;
+        const pctx = pageCanvas.getContext('2d');
+        pctx.fillStyle = '#ffffff';
+        pctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+        pctx.drawImage(fullCanvas, 0, offsetY, fullCanvas.width, h, 0, 0, fullCanvas.width, h);
+
+        const imgData = pageCanvas.toDataURL('image/jpeg', 0.95);
+        const drawH = h / pxPerMm;
+        pdf.addImage(imgData, 'JPEG', margin, margin, usableW, drawH);
+        offsetY += h;
+      }
+    });
+
+    const fileName = safeName + '_' + legLabel + (busRollCallState.busFilter ? '_第' + busRollCallState.busFilter + '台' : '') + '_點名單.pdf';
+    pdf.save(fileName);
+    showMsg('PDF 點名單已下載：' + fileName, 'ok');
+  } catch (err) {
+    showMsg('產生 PDF 失敗：' + esc(err.message || err), 'err');
+  } finally {
+    hideActionLock();
+  }
 }
 
 /* ═══ 遊覽車外部名單匯入 ═══════════════════════════════════
