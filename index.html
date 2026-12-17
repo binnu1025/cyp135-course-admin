@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>CYP135 課程報名 V8.55</title>
+  <title>CYP135 課程報名 V8.56</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#114D39">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1164,7 +1164,7 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
   </button>
   <div class="hd-home" role="button" tabindex="0" onclick="goHomeFromHeader()" onkeydown="handleHeaderHomeKey(event)" aria-label="回首頁">
-    <small>CYP135 課程系統 V8.55</small>
+    <small>CYP135 課程系統 V8.56</small>
     <h1 id="page-title">課程報名</h1>
   </div>
   <div class="hd-actions">
@@ -1500,7 +1500,7 @@ function esc(input) {
 // 靠命名判斷：get / read / lookup / validate / check 開頭的是讀。
 // 判斷不出來就當成寫入——猜錯方向要往保守的那邊猜。
 function isReadOnlyAction_(action) {
-  return /^(get|read|lookup|validate|check|list|search|preview)/i.test(String(action || ''));
+  return /^(get|read|lookup|validate|check|list|search|preview|verifyDeviceSession)/i.test(String(action || ''));
 }
 
 // 純讀取請求（名單／包月／報名初始化等）在 GAS 冷啟動或手機切換網路時，第一次偶爾會斷線或逾時；
@@ -2515,6 +2515,7 @@ function renderMenu() {
         <button class="menu-item" onclick="toggleMenu(false);openBindDialog(false)">${bindState.bound ? '我的綁定' : '確認身分'}</button>
         <button class="menu-item" onclick="toggleMenu(false);openPermissionDebugDialog()">權限狀態</button>
         ${isAdminUser ? '<button class="menu-item" onclick="toggleMenu(false);clearFrontendCourseCache()">清除前台快取</button>' : ''}
+        ${(!isSharedEntry && userId && !(window.liff && liff.isInClient && liff.isInClient())) ? '<button class="menu-item" onclick="toggleMenu(false);logoutDeviceSession()">登出此裝置</button>' : ''}
         <button class="menu-item" onclick="toggleMenu(false)">關閉選單</button>
       `)}
     </div>
@@ -2554,13 +2555,113 @@ async function clearFrontendCourseCache() {
   }
 }
 
+const DEVICE_SESSION_KEY = 'cyp135_device_session_v1';
+let usingDeviceSession = false;
+
+function readStoredDeviceSession() {
+  try {
+    const raw = localStorage.getItem(DEVICE_SESSION_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (!obj || !obj.token) return null;
+    if (obj.expiresAt && Number(obj.expiresAt) < Date.now()) {
+      localStorage.removeItem(DEVICE_SESSION_KEY);
+      return null;
+    }
+    return obj;
+  } catch (e) { return null; }
+}
+
+function saveStoredDeviceSession(obj) {
+  try { localStorage.setItem(DEVICE_SESSION_KEY, JSON.stringify(obj)); } catch (e) {}
+}
+
+function clearStoredDeviceSession() {
+  try { localStorage.removeItem(DEVICE_SESSION_KEY); } catch (e) {}
+}
+
+// 外部瀏覽器／PWA 登入成功後，在背景向後端換取 30 天裝置憑證（不阻塞畫面、不影響 LINE 內建瀏覽器）。
+function issueDeviceSessionInBackground(uid, name) {
+  try {
+    if (window.liff && liff.isInClient && liff.isInClient()) return;
+    const existing = readStoredDeviceSession();
+    if (existing && existing.userId === uid && existing.expiresAt && (Number(existing.expiresAt) - Date.now() > 15 * 24 * 60 * 60 * 1000)) {
+      return;
+    }
+    const idToken = (window.liff && liff.getIDToken) ? (liff.getIDToken() || '') : '';
+    const accessToken = (window.liff && liff.getAccessToken) ? (liff.getAccessToken() || '') : '';
+    if (!idToken && !accessToken) return;
+    post('issueDeviceSession', { idToken, accessToken, displayName: name || '' }, 15000).then(res => {
+      if (res && res.status === 'ok' && res.token && res.userId) {
+        saveStoredDeviceSession({
+          token: res.token,
+          userId: res.userId,
+          displayName: res.displayName || name || '',
+          expiresAt: res.expiresAt || (Date.now() + 30 * 24 * 60 * 60 * 1000)
+        });
+      }
+    }).catch(() => {});
+  } catch (e) {}
+}
+
+// 外部瀏覽器／PWA 若 LINE 12 小時 Token 過期，改用後端已驗證的 30 天裝置憑證無縫恢復登入。
+async function tryRestoreDeviceSession() {
+  const saved = readStoredDeviceSession();
+  if (!saved || !saved.token) return 'none';
+  try {
+    const res = await post('verifyDeviceSession', { token: saved.token }, 15000);
+    if (res && res.status === 'ok' && res.userId) {
+      userId = res.userId;
+      displayName = res.displayName || saved.displayName || '';
+      usingDeviceSession = true;
+      saveStoredDeviceSession({
+        token: saved.token,
+        userId: userId,
+        displayName: displayName,
+        expiresAt: res.expiresAt || saved.expiresAt
+      });
+      return 'ok';
+    }
+    clearStoredDeviceSession();
+    return 'expired';
+  } catch (err) {
+    // 網路瞬斷不等於憑證無效，保留憑證不誤刪。
+    return 'network_error';
+  }
+}
+
+async function logoutDeviceSession() {
+  const ok = await openConfirmDialog({
+    title: 'CYP135 票務系統',
+    message: '確定要登出此裝置嗎？下次打開需要重新登入 LINE。',
+    okText: '確定登出',
+    cancelText: '取消'
+  });
+  if (!ok) return;
+  const saved = readStoredDeviceSession();
+  clearStoredDeviceSession();
+  clearLiffStoredState();
+  try { localStorage.removeItem(ADMIN_CACHE_KEY); } catch (e) {}
+  if (saved && saved.token) {
+    try { await post('revokeDeviceSession', { token: saved.token }, 8000); } catch (e) {}
+  }
+  try { if (window.liff && liff.isLoggedIn && liff.isLoggedIn()) liff.logout(); } catch (e) {}
+  location.reload();
+}
+
 async function initLiff(options) {
   options = options || {};
   const allowGuest = !!options.allowGuest;
+  usingDeviceSession = false;
   try {
     await liff.init({ liffId: LIFF_ID });
+    const inLineClient = !!(liff.isInClient && liff.isInClient());
 
     if (!liff.isLoggedIn()) {
+      if (!inLineClient && !allowGuest) {
+        const restored = await tryRestoreDeviceSession();
+        if (restored === 'ok') return 'ok';
+      }
       if (allowGuest) return 'guest';
       liff.login();
       return 'login';
@@ -2579,6 +2680,10 @@ async function initLiff(options) {
     // 拿不到身分（環境顯示為外部瀏覽器）。此時 userId 是空的，後端一律
     // 判成無權限。清掉壞掉的登入狀態重來一次，讓它走正常登入流程。
     if (!userId) {
+      if (!inLineClient && !allowGuest) {
+        const restored = await tryRestoreDeviceSession();
+        if (restored === 'ok') { clearLiffStoredState(); return 'ok'; }
+      }
       if (!options.__retried) {
         clearLiffStoredState();
         return initLiff(Object.assign({}, options, { __retried: true }));
@@ -2587,11 +2692,18 @@ async function initLiff(options) {
       liff.login();
       return 'login';
     }
+    if (!inLineClient) issueDeviceSessionInBackground(userId, displayName);
     return 'ok';
 
   } catch(e) {
     console.error('LIFF 初始化失敗：', e);
     const emsg = String((e && e.message) || e || '');
+    const inLineClient = !!(window.liff && liff.isInClient && liff.isInClient());
+    // 外部瀏覽器／PWA 遇到 LINE token 過期時，先嘗試 30 天裝置憑證免重登恢復。
+    if (!inLineClient && !allowGuest && /token|expire|expired|unauthorized|401|invalid/i.test(emsg)) {
+      const restored = await tryRestoreDeviceSession();
+      if (restored === 'ok') { clearLiffStoredState(); return 'ok'; }
+    }
     // token 過期／失效是 LINE 內建瀏覽器常見狀況。舊版直接顯示錯誤頁，
     // 使用者會卡死而且 userId 會是空的，連帶讀不到會長權限。
     // 這裡清掉 LIFF 本機殘留狀態後自動重試一次，讓它走正常登入流程。
@@ -11096,7 +11208,7 @@ function renderPortalShell() {
    顏色欄留空即可讓某人暫時不參與分配。
 ═══════════════════════════════════════════════════════════════ */
 
-const SEAT_DIAG_VERSION = 'V8.55';
+const SEAT_DIAG_VERSION = 'V8.56';
 let sMembers = [];
 let sBigGroups = {};
 let sSeatBlocks = [{ zone: '', row: '', start: '', end: '' }];
