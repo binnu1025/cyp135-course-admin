@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>CYP135 課程報名 V8.60</title>
+  <title>CYP135 課程報名 V8.61</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#114D39">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1187,7 +1187,7 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
   </button>
   <div class="hd-home" role="button" tabindex="0" onclick="goHomeFromHeader()" onkeydown="handleHeaderHomeKey(event)" aria-label="回首頁">
-    <small>CYP135 課程系統 V8.60</small>
+    <small>CYP135 課程系統 V8.61</small>
     <h1 id="page-title">課程報名</h1>
   </div>
   <div class="hd-actions">
@@ -2799,6 +2799,9 @@ window.addEventListener('DOMContentLoaded', async function() {
     ensurePublicData(true).catch(() => {});
   } else if (mode === 'import') {
     renderExternalImportPage(courseCode);
+    ensurePublicData(true).catch(() => {});
+  } else if (mode === 'schedule') {
+    renderSchedulePage(getParam('month') || '');
     ensurePublicData(true).catch(() => {});
   } else if (mode === 'home' || mode === 'portal') {
     renderPortalPage();
@@ -11840,7 +11843,7 @@ function renderPortalShell() {
    顏色欄留空即可讓某人暫時不參與分配。
 ═══════════════════════════════════════════════════════════════ */
 
-const SEAT_DIAG_VERSION = 'V8.60';
+const SEAT_DIAG_VERSION = 'V8.61';
 let sMembers = [];
 let sBigGroups = {};
 let sSeatBlocks = [{ zone: '', row: '', start: '', end: '' }];
