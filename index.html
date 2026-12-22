@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>CYP135 課程報名 V8.58</title>
+  <title>CYP135 課程報名 V8.59</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#114D39">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -454,6 +454,17 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
 .plat-tag.muted{background:#f1efe8;color:#777}
 .plat-btns{display:flex;gap:6px;flex-shrink:0}
 .plat-btns .btn{width:auto;margin:0;height:32px;padding:0 11px;font-size:12.5px;font-weight:800;border-radius:8px}
+.master-filter-row{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}
+.master-filter-row input,.master-filter-row select{margin:0}
+.master-filter-sub{display:flex;gap:8px;margin-top:8px;align-items:center}
+.master-filter-sub select{flex:1;margin:0}
+.master-filter-sub .btn{width:auto;margin:0;padding:0 14px;height:40px;white-space:nowrap}
+.backup-status-box{border:1px solid #d9e5dc;background:#f4f9f5;border-radius:12px;padding:12px 14px;margin-top:10px}
+.backup-status-box.off{border-color:#ead9b7;background:#fdf8ec}
+.backup-badge{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:#2d5a3d;color:#fff;margin-bottom:6px}
+.backup-badge.off{background:#b57c1a}
+.backup-file-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #e4ddc9;border-radius:10px;background:#fffdf8;padding:9px 12px;text-decoration:none;color:inherit}
+.backup-file-row:hover{background:#f7f3e8}
 @media print{.bus-rc-controls,.bus-rc-preview{display:none !important}.bus-rc-sheet{border:none;padding:0;margin:0}.bus-rc-bus{break-inside:avoid;page-break-inside:avoid;margin-bottom:14px}}
 .bus-legs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .bus-leg{border:1px solid #e8e1d0;border-radius:9px;background:#fff;padding:7px 8px;min-width:0}
@@ -1176,7 +1187,7 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
   </button>
   <div class="hd-home" role="button" tabindex="0" onclick="goHomeFromHeader()" onkeydown="handleHeaderHomeKey(event)" aria-label="回首頁">
-    <small>CYP135 課程系統 V8.58</small>
+    <small>CYP135 課程系統 V8.59</small>
     <h1 id="page-title">課程報名</h1>
   </div>
   <div class="hd-actions">
@@ -2506,6 +2517,8 @@ function renderMenu() {
       <button class="menu-item" onclick="toggleMenu(false);renderSeatPage()">排座位</button>
       <button class="menu-item" onclick="toggleMenu(false);renderTicketGeneratorPage()">票券產生</button>
       <button class="menu-item" onclick="toggleMenu(false);renderPlatinumAdminPage()">白金小組管理</button>
+      <button class="menu-item" onclick="toggleMenu(false);renderMasterAdminPage()">名冊管理</button>
+      <button class="menu-item" onclick="toggleMenu(false);renderBackupAdminPage()">資料自動備份</button>
     `
     : '';
 
@@ -6353,6 +6366,382 @@ async function removePlatinumGroup(name) {
   } catch (err) {
     hideActionLock();
     showBoxMsg('plat-msg', esc(err.message || err), 'err');
+  }
+}
+
+
+let masterAdminState = {
+  items: [],
+  leaders: [],
+  totalMembers: 0,
+  matchedCount: 0,
+  truncated: false,
+  query: '',
+  flock: '__ALL__',
+  editing: null
+};
+
+function masterDotToIsoDate(val) {
+  const s = String(val || '').trim();
+  if (!s) return '';
+  const m = s.match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})$/);
+  if (!m) return '';
+  return m[1] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0');
+}
+
+async function renderMasterAdminPage(forceRefresh) {
+  const token = beginPage('masterAdmin', '名冊管理', true);
+  if (!isAdminUser) {
+    try { await ensureAdminData(!!forceRefresh); } catch (e) {}
+    if (!isPageActive(token, 'masterAdmin')) return;
+    if (!isAdminUser) { renderNoAdminPage(); return; }
+  }
+  await loadMasterAdminList(token, !!forceRefresh);
+}
+
+async function loadMasterAdminList(token, showSpinner) {
+  const pageToken = token || currentPageToken;
+  if (showSpinner !== false) showLoading('載入雁群總名冊');
+  let data = null;
+  try {
+    data = await post('searchMasterMembers', {
+      userId,
+      query: masterAdminState.query || '',
+      flock: masterAdminState.flock || '__ALL__',
+      limit: 80
+    }, 25000);
+  } catch (err) {
+    if (!isPageActive(pageToken, 'masterAdmin')) return;
+    stopLoading();
+    document.getElementById('app').innerHTML =
+      '<button class="btn btn-ghost" onclick="renderPortalPage()">← 返回首頁</button>' +
+      '<div class="card" style="margin-top:12px"><h2>載入失敗</h2><p class="meta">' + esc(err.message || err) + '</p>' +
+      '<button class="btn btn-sub" style="margin-top:10px" onclick="renderMasterAdminPage(true)">重新載入</button></div>';
+    return;
+  }
+  if (!isPageActive(pageToken, 'masterAdmin')) return;
+  stopLoading();
+  if (!data || data.status !== 'ok') {
+    document.getElementById('app').innerHTML =
+      '<button class="btn btn-ghost" onclick="renderPortalPage()">← 返回首頁</button>' +
+      '<div class="card" style="margin-top:12px"><h2>名冊管理</h2><p class="meta">' + esc((data && data.message) || '載入失敗') + '</p></div>';
+    return;
+  }
+  masterAdminState.items = data.items || [];
+  masterAdminState.leaders = data.leaders || [];
+  masterAdminState.totalMembers = Number(data.totalMembers) || 0;
+  masterAdminState.matchedCount = Number(data.matchedCount) || 0;
+  masterAdminState.truncated = !!data.truncated;
+  renderMasterAdminShell();
+}
+
+function renderMasterAdminShell() {
+  const items = masterAdminState.items || [];
+  const leaders = masterAdminState.leaders || [];
+  const flockOptions = [
+    '<option value="__ALL__"' + (masterAdminState.flock === '__ALL__' ? ' selected' : '') + '>全部雁群</option>',
+    '<option value="__EMPTY__"' + (masterAdminState.flock === '__EMPTY__' ? ' selected' : '') + '>未歸屬雁群</option>'
+  ].concat(leaders.map(ld =>
+    '<option value="' + esc(ld) + '"' + (masterAdminState.flock === ld ? ' selected' : '') + '>' + esc(ld) + '</option>'
+  )).join('');
+
+  const listHtml = items.length ? '<div class="plat-list">' + items.map((item, idx) => {
+    const tags = [];
+    if (item.flock) tags.push('<span class="plat-tag">' + esc(item.flock) + '</span>');
+    else tags.push('<span class="plat-tag muted">未歸屬雁群</span>');
+    if (item.memberStatus === '白金') tags.push('<span class="plat-tag seat">白金</span>');
+    else if (item.memberStatus === '非白金') tags.push('<span class="plat-tag muted">非白金</span>');
+    if (item.phone) tags.push('<span class="plat-tag muted">' + esc(item.phone) + '</span>');
+    if (item.gender) tags.push('<span class="plat-tag muted">' + esc(item.gender) + '</span>');
+    if (item.meal) tags.push('<span class="plat-tag muted">' + esc(item.meal) + '</span>');
+    if (item.idNumber || item.birthDate) {
+      tags.push('<span class="plat-tag muted">' + [item.idNumber ? '已填身分證' : '', item.birthDate ? '已填生日' : ''].filter(Boolean).join('・') + '</span>');
+    }
+    return `<div class="plat-item">
+      <div class="plat-left">
+        <div class="plat-name-row"><span class="plat-name">${esc(item.name)}</span></div>
+        <div class="plat-tags">${tags.join('')}</div>
+      </div>
+      <div class="plat-btns">
+        <button class="btn btn-sub" onclick="openMasterFormByIndex(${idx})">編輯</button>
+      </div>
+    </div>`;
+  }).join('') + '</div>' : '<p class="meta" style="margin-top:10px">沒有符合條件的名冊資料。</p>';
+
+  const truncNote = masterAdminState.truncated
+    ? '<p class="meta" style="margin:8px 0 0;color:#8a6216">目前僅顯示前 ' + items.length + ' 筆（共符合 ' + masterAdminState.matchedCount + ' 筆），請輸入姓名或選擇雁群縮小範圍。</p>'
+    : '';
+
+  document.getElementById('app').innerHTML = `
+    <button class="btn btn-ghost" onclick="renderPortalPage()">← 返回首頁</button>
+    <div class="card" style="margin-top:12px">
+      <h2 style="margin-bottom:4px">名冊管理（雁群總名冊）</h2>
+      <p class="meta" style="margin:0 0 10px">名冊總計 <b>${masterAdminState.totalMembers}</b> 人，目前符合 <b>${masterAdminState.matchedCount}</b> 人。儲存後會自動刷新快取並保留 LINE UID。</p>
+      <div class="compact-actions">
+        <button class="btn btn-main" onclick="openMasterFormNew()">＋ 新增名冊</button>
+        <button class="btn btn-ghost" onclick="runMasterAdminSearch()">重新載入</button>
+      </div>
+      <div id="master-form-slot">${masterAdminState.editing ? renderMasterFormHtml(masterAdminState.editing) : ''}</div>
+      <div class="master-filter-row">
+        <input id="master-search-input" placeholder="搜尋姓名 / 電話 / 身分證 / 雁群" value="${esc(masterAdminState.query || '')}" onkeydown="if(event.key==='Enter'){event.preventDefault();runMasterAdminSearch();}">
+        <button class="btn btn-sub" style="width:auto;margin:0;padding:0 16px" onclick="runMasterAdminSearch()">搜尋</button>
+      </div>
+      <div class="master-filter-sub">
+        <select id="master-flock-filter" onchange="masterAdminState.flock=this.value;runMasterAdminSearch()">${flockOptions}</select>
+      </div>
+      <div id="master-msg" class="msg"></div>
+      ${truncNote}
+      ${listHtml}
+    </div>`;
+}
+
+function runMasterAdminSearch() {
+  const input = document.getElementById('master-search-input');
+  const sel = document.getElementById('master-flock-filter');
+  if (input) masterAdminState.query = input.value.trim();
+  if (sel) masterAdminState.flock = sel.value;
+  masterAdminState.editing = null;
+  loadMasterAdminList(currentPageToken, true);
+}
+
+function openMasterFormNew() {
+  const defaultFlock = (masterAdminState.flock && masterAdminState.flock !== '__ALL__' && masterAdminState.flock !== '__EMPTY__')
+    ? masterAdminState.flock : '';
+  masterAdminState.editing = {
+    rowNumber: 0,
+    originalName: '',
+    name: '',
+    flock: defaultFlock,
+    memberStatus: '',
+    phone: '',
+    gender: '',
+    meal: '',
+    idNumber: '',
+    birthDate: ''
+  };
+  renderMasterAdminShell();
+  const el = document.getElementById('master-f-name');
+  if (el) el.focus();
+}
+
+function openMasterFormByIndex(idx) {
+  const item = (masterAdminState.items || [])[idx];
+  if (!item) return;
+  masterAdminState.editing = Object.assign({ originalName: item.name }, item);
+  renderMasterAdminShell();
+  const el = document.getElementById('master-f-name');
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function closeMasterForm() {
+  masterAdminState.editing = null;
+  renderMasterAdminShell();
+}
+
+function renderMasterFormHtml(ed) {
+  const isEdit = Number(ed.rowNumber) >= 2;
+  const leaders = masterAdminState.leaders || [];
+  const hasCurFlock = ed.flock && leaders.includes(ed.flock);
+  let flockOpts = '<option value="">（未歸屬雁群）</option>';
+  if (ed.flock && !hasCurFlock) {
+    flockOpts += '<option value="' + esc(ed.flock) + '" selected>' + esc(ed.flock) + '（原值）</option>';
+  }
+  flockOpts += leaders.map(ld =>
+    '<option value="' + esc(ld) + '"' + (ed.flock === ld ? ' selected' : '') + '>' + esc(ld) + '</option>'
+  ).join('');
+
+  return `<div class="card" style="margin-top:12px;background:#faf7ee;border:1.5px solid #d8ceb4">
+    <h3 style="margin:0 0 8px">${isEdit ? '編輯名冊：' + esc(ed.originalName || ed.name) : '新增名冊資料'}</h3>
+    <div class="form-grid">
+      <div class="field"><label>姓名 *</label><input id="master-f-name" value="${esc(ed.name || '')}" placeholder="請輸入姓名"></div>
+      <div class="field"><label>上手白金 / 雁群組長</label><select id="master-f-flock">${flockOpts}</select></div>
+      <div class="field"><label>白金身分</label><select id="master-f-status">
+        <option value=""${!ed.memberStatus ? ' selected' : ''}>未設定（依非白金計）</option>
+        <option value="白金"${ed.memberStatus === '白金' ? ' selected' : ''}>白金</option>
+        <option value="非白金"${ed.memberStatus === '非白金' ? ' selected' : ''}>非白金</option>
+      </select></div>
+      <div class="field"><label>電話</label><input id="master-f-phone" type="tel" value="${esc(ed.phone || '')}" placeholder="例：0912345678"></div>
+      <div class="field"><label>性別</label><select id="master-f-gender">
+        <option value=""${!ed.gender ? ' selected' : ''}>未填</option>
+        <option value="男"${ed.gender === '男' ? ' selected' : ''}>男</option>
+        <option value="女"${ed.gender === '女' ? ' selected' : ''}>女</option>
+      </select></div>
+      <div class="field"><label>葷素</label><select id="master-f-meal">
+        <option value=""${!ed.meal ? ' selected' : ''}>未填</option>
+        <option value="葷"${ed.meal === '葷' ? ' selected' : ''}>葷</option>
+        <option value="素"${ed.meal === '素' ? ' selected' : ''}>素</option>
+      </select></div>
+      <div class="field"><label>身分證字號</label><input id="master-f-id" value="${esc(ed.idNumber || '')}" placeholder="遊覽車保險用，可留空"></div>
+      <div class="field"><label>出生年月日</label><input id="master-f-birth" type="date" value="${esc(masterDotToIsoDate(ed.birthDate))}"></div>
+    </div>
+    <div class="compact-actions" style="margin-top:12px">
+      <button class="btn btn-main" onclick="submitMasterForm()">${isEdit ? '儲存修改' : '確認新增'}</button>
+      <button class="btn btn-ghost" onclick="closeMasterForm()">取消</button>
+    </div>
+  </div>`;
+}
+
+async function submitMasterForm() {
+  const ed = masterAdminState.editing;
+  if (!ed) return;
+  const name = (document.getElementById('master-f-name')?.value || '').trim();
+  const flock = (document.getElementById('master-f-flock')?.value || '').trim();
+  const memberStatus = (document.getElementById('master-f-status')?.value || '').trim();
+  const phone = (document.getElementById('master-f-phone')?.value || '').trim();
+  const gender = (document.getElementById('master-f-gender')?.value || '').trim();
+  const meal = (document.getElementById('master-f-meal')?.value || '').trim();
+  const idNumber = (document.getElementById('master-f-id')?.value || '').trim().toUpperCase();
+  const birthDate = (document.getElementById('master-f-birth')?.value || '').trim();
+
+  if (!name) return showBoxMsg('master-msg', '請輸入姓名。', 'err');
+
+  showActionLock('正在儲存名冊資料', '請稍候，正在更新雁群總名冊並刷新快取。');
+  try {
+    const res = await post('saveMasterMember', {
+      userId,
+      rowNumber: Number(ed.rowNumber) || 0,
+      originalName: ed.originalName || '',
+      name,
+      flock,
+      memberStatus,
+      phone,
+      gender,
+      meal,
+      idNumber,
+      birthDate
+    }, 30000);
+    hideActionLock();
+    if (!res || res.status !== 'ok') {
+      return showBoxMsg('master-msg', esc((res && res.message) || '儲存失敗'), 'err');
+    }
+    // 清除前端查名冊快取，讓報名表單立即帶入最新資料
+    lookupCache = {};
+    lookupCacheAt = {};
+    masterAdminState.editing = null;
+    await loadMasterAdminList(currentPageToken, false);
+    showBoxMsg('master-msg', esc(res.message || '儲存完成。'), 'ok');
+  } catch (err) {
+    hideActionLock();
+    showBoxMsg('master-msg', esc(err.message || err), 'err');
+  }
+}
+
+let backupAdminState = null;
+
+async function renderBackupAdminPage(forceRefresh) {
+  const token = beginPage('backupAdmin', '資料自動備份', true);
+  if (!isAdminUser) {
+    try { await ensureAdminData(!!forceRefresh); } catch (e) {}
+    if (!isPageActive(token, 'backupAdmin')) return;
+    if (!isAdminUser) { renderNoAdminPage(); return; }
+  }
+  showLoading('讀取備份狀態');
+  let data = null;
+  try {
+    data = await post('getBackupStatus', { userId }, 25000);
+  } catch (err) {
+    if (!isPageActive(token, 'backupAdmin')) return;
+    stopLoading();
+    document.getElementById('app').innerHTML =
+      '<button class="btn btn-ghost" onclick="renderPortalPage()">← 返回首頁</button>' +
+      '<div class="card" style="margin-top:12px"><h2>載入失敗</h2><p class="meta">' + esc(err.message || err) + '</p>' +
+      '<button class="btn btn-sub" style="margin-top:10px" onclick="renderBackupAdminPage(true)">重新載入</button></div>';
+    return;
+  }
+  if (!isPageActive(token, 'backupAdmin')) return;
+  stopLoading();
+  if (!data || data.status !== 'ok') {
+    document.getElementById('app').innerHTML =
+      '<button class="btn btn-ghost" onclick="renderPortalPage()">← 返回首頁</button>' +
+      '<div class="card" style="margin-top:12px"><h2>資料自動備份</h2><p class="meta">' + esc((data && data.message) || '載入失敗') + '</p></div>';
+    return;
+  }
+  backupAdminState = data;
+  renderBackupAdminShell();
+}
+
+function renderBackupAdminShell() {
+  const st = backupAdminState || {};
+  const enabled = !!st.enabled;
+  const last = st.lastBackup || null;
+  const files = st.recentFiles || [];
+
+  const authNotice = st.triggerAuthRequired
+    ? '<p class="meta" style="margin:8px 0 0;color:#8a5a10">提醒：Apps Script 尚未授權自動排程權限。若要開啟「每週自動排程」，請先至 Apps Script 編輯器執行一次 <code>setupWeeklyBackupTriggerInEditor</code> 同意授權；下方「立即手動備份一次」現在就能直接使用。</p>'
+    : '';
+
+  const lastHtml = last
+    ? '<p class="meta" style="margin:8px 0 0">上次備份時間：<b>' + esc(last.ranAt || '') + '</b>（共 ' + ((last.files && last.files.length) || 0) + ' 份）' +
+      (last.warnings && last.warnings.length ? '<br><span style="color:#8a5a10">' + esc(last.warnings.join('；')) + '</span>' : '') + '</p>'
+    : '<p class="meta" style="margin:8px 0 0">尚未有備份紀錄，可先按下方按鈕手動測試一次。</p>';
+
+  const fileListHtml = files.length
+    ? '<div class="plat-list">' + files.map(f => `
+        <a class="backup-file-row" href="${esc(f.url)}" target="_blank" rel="noopener">
+          <div style="min-width:0;flex:1">
+            <div style="font-weight:800;font-size:13.5px;color:#1d3b2a;overflow-wrap:anywhere">${esc(f.name)}</div>
+            <div class="meta" style="margin:2px 0 0">${esc(f.createdAt || '')}</div>
+          </div>
+          <span class="plat-tag">開啟 ↗</span>
+        </a>`).join('') + '</div>'
+    : '<p class="meta" style="margin-top:8px">備份資料夾目前尚無檔案。</p>';
+
+  document.getElementById('app').innerHTML = `
+    <button class="btn btn-ghost" onclick="renderPortalPage()">← 返回首頁</button>
+    <div class="card" style="margin-top:12px">
+      <h2 style="margin-bottom:4px">資料自動備份</h2>
+      <p class="meta" style="margin:0 0 8px">將「票務主試算表」與「排課表試算表」完整複製到 Google 雲端硬碟資料夾 <b>${esc(st.folderName || 'CYP135_系統自動備份')}</b>，各保留最新 <b>${Number(st.keepCount) || 8}</b> 份（約 2 個月），超過自動移至垃圾桶不佔空間。</p>
+      <div class="backup-status-box${enabled ? '' : ' off'}">
+        <span class="backup-badge${enabled ? '' : ' off'}">${enabled ? '每週自動備份：已啟用' : '每週自動備份：未啟用'}</span>
+        <div style="font-size:13.5px;font-weight:700;color:#1d3b2a">${esc(st.triggerSummary || '')}</div>
+        ${lastHtml}
+        ${authNotice}
+      </div>
+      <div class="compact-actions" style="margin-top:12px">
+        <button class="btn btn-main" onclick="triggerManualBackup()">立即手動備份一次</button>
+        <button class="btn ${enabled ? 'btn-cancel-soft' : 'btn-sub'}" onclick="toggleWeeklyBackup(${enabled ? 'false' : 'true'})">${enabled ? '停用每週自動備份' : '啟用每週自動備份'}</button>
+      </div>
+      <div class="compact-actions" style="margin-top:8px">
+        ${st.folderUrl ? '<a class="btn btn-ghost" style="text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center" href="' + esc(st.folderUrl) + '" target="_blank" rel="noopener">開啟雲端備份資料夾 ↗</a>' : ''}
+        <button class="btn btn-ghost" onclick="renderBackupAdminPage(true)">重新整理</button>
+      </div>
+      <div id="backup-msg" class="msg"></div>
+      <h3 style="margin:16px 0 6px;font-size:15px">最近雲端備份檔案</h3>
+      ${fileListHtml}
+    </div>`;
+}
+
+async function triggerManualBackup() {
+  showActionLock('正在備份試算表到 Google 雲端', '請稍候，正在複製票務主檔與排課表…');
+  try {
+    const res = await post('runManualBackupNow', { userId }, 60000);
+    hideActionLock();
+    if (!res || res.status !== 'ok') {
+      return showBoxMsg('backup-msg', esc((res && res.message) || '備份失敗'), 'err');
+    }
+    backupAdminState = res;
+    renderBackupAdminShell();
+    showBoxMsg('backup-msg', esc(res.message || '備份完成！'), 'ok');
+  } catch (err) {
+    hideActionLock();
+    showBoxMsg('backup-msg', esc(err.message || err), 'err');
+  }
+}
+
+async function toggleWeeklyBackup(wantEnable) {
+  showActionLock(wantEnable ? '正在啟用每週自動備份' : '正在停用每週自動備份', '請稍候…');
+  try {
+    const res = await post('setupWeeklyBackupTrigger', { userId, enabled: !!wantEnable }, 30000);
+    hideActionLock();
+    if (!res || res.status !== 'ok') {
+      return showBoxMsg('backup-msg', esc((res && res.message) || '設定失敗'), 'err');
+    }
+    backupAdminState = res;
+    renderBackupAdminShell();
+    showBoxMsg('backup-msg', esc(res.message || '設定已更新。'), 'ok');
+  } catch (err) {
+    hideActionLock();
+    showBoxMsg('backup-msg', esc(err.message || err), 'err');
   }
 }
 
@@ -11376,6 +11765,11 @@ function renderPortalShell() {
       onclick: 'renderRosterRebuildPage()'
     }));
 
+    utilTiles.push(portalTile({
+      ico: TILE_ICO.import, title: '資料自動備份', desc: '每週自動備份試算表到雲端，或立即手動備份', admin: true,
+      onclick: 'renderBackupAdminPage()'
+    }));
+
     if (links.schedule) {
       utilTiles.push(portalTile({
         ico: TILE_ICO.schedule, title: '課表編輯', desc: '排課程、產生課表圖', admin: true, ext: true,
@@ -11398,6 +11792,7 @@ function renderPortalShell() {
       portalTile({ ico: TILE_ICO.classroom, title: '外部課程', desc: '匯入進來的課程名單與取消', admin: true, onclick: 'renderExternalCoursesPage()' }),
       portalTile({ ico: TILE_ICO.roster, title: '權限管理', desc: '系統權限與掃碼權限，不用開試算表', admin: true, onclick: 'renderPermissionAdminPage()' }),
       portalTile({ ico: TILE_ICO.classroom, title: '白金小組管理', desc: '新增、修改、移除白金小組並全站連動', admin: true, onclick: 'renderPlatinumAdminPage()' }),
+      portalTile({ ico: TILE_ICO.roster, title: '名冊管理', desc: '搜尋、新增與修改雁群總名冊，免開試算表', admin: true, onclick: 'renderMasterAdminPage()' }),
 
       portalTile({ ico: TILE_ICO.refresh, title: '清除前台快取', desc: '改完試算表後讓前台立即生效', admin: true, onclick: 'clearFrontendCourseCache()' })
     ];
@@ -11444,7 +11839,7 @@ function renderPortalShell() {
    顏色欄留空即可讓某人暫時不參與分配。
 ═══════════════════════════════════════════════════════════════ */
 
-const SEAT_DIAG_VERSION = 'V8.58';
+const SEAT_DIAG_VERSION = 'V8.59';
 let sMembers = [];
 let sBigGroups = {};
 let sSeatBlocks = [{ zone: '', row: '', start: '', end: '' }];
