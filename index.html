@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>CYP135 課程報名 V8.57</title>
+  <title>CYP135 課程報名 V8.58</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#114D39">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1176,7 +1176,7 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
   </button>
   <div class="hd-home" role="button" tabindex="0" onclick="goHomeFromHeader()" onkeydown="handleHeaderHomeKey(event)" aria-label="回首頁">
-    <small>CYP135 課程系統 V8.57</small>
+    <small>CYP135 課程系統 V8.58</small>
     <h1 id="page-title">課程報名</h1>
   </div>
   <div class="hd-actions">
@@ -6429,7 +6429,7 @@ function renderLinePermList(d) {
           ${me ? '<span class="perm-me-tag">你自己</span>' : ''}
         </div>
         <div class="perm-toggles">
-          <button class="perm-toggle ${r.isAdmin ? 'on' : ''}" ${me ? 'disabled title="不能改自己的角色"' : ''}
+          <button class="perm-toggle ${r.isAdmin ? 'on' : ''}"
             onclick="togglePerm('${esc(r.uid)}','role',${r.isAdmin ? 'false' : 'true'})">會長</button>
           <button class="perm-toggle ${r.canManage ? 'on' : ''}"
             onclick="togglePerm('${esc(r.uid)}','canManage',${r.canManage ? 'false' : 'true'})">名單管理</button>
@@ -6437,7 +6437,7 @@ function renderLinePermList(d) {
             onclick="togglePerm('${esc(r.uid)}','canMonthly',${r.canMonthly ? 'false' : 'true'})">包月</button>
           <button class="perm-toggle ${r.canRegister ? 'on' : ''}" ${d.hasRegisterColumn ? '' : 'disabled'}
             onclick="togglePerm('${esc(r.uid)}','canRegister',${r.canRegister ? 'false' : 'true'})">報名</button>
-          <button class="perm-toggle ${(r.isAdmin || r.canBus) ? 'on' : ''}" ${r.isAdmin ? 'disabled title="會長本來就管得到遊覽車"' : ''}
+          <button class="perm-toggle ${r.canBus ? 'on' : ''}"
             onclick="togglePerm('${esc(r.uid)}','canBus',${r.canBus ? 'false' : 'true'})">遊覽車</button>
         </div>
         <div class="perm-scope">
@@ -6543,6 +6543,13 @@ async function togglePerm(uid, field, value) {
       title: 'CYP135 票務系統',
       message: '把「' + (row.name || '這個人') + '」設為會長？會長看得到所有名單、可以建立與刪除課程、也可以改別人的權限。',
       okText: '確定設為會長', cancelText: '取消'
+    });
+    if (!ok) return;
+  } else if (field === 'role' && !value && uid === (permAdminData && permAdminData.myUserId)) {
+    const ok = await openConfirmDialog({
+      title: 'CYP135 票務系統',
+      message: '確定取消你自己的會長權限嗎？取消後你將無法再進入權限管理頁（系統會確認至少還有另一位會長）。',
+      okText: '確定取消', cancelText: '取消'
     });
     if (!ok) return;
   }
@@ -11437,7 +11444,7 @@ function renderPortalShell() {
    顏色欄留空即可讓某人暫時不參與分配。
 ═══════════════════════════════════════════════════════════════ */
 
-const SEAT_DIAG_VERSION = 'V8.57';
+const SEAT_DIAG_VERSION = 'V8.58';
 let sMembers = [];
 let sBigGroups = {};
 let sSeatBlocks = [{ zone: '', row: '', start: '', end: '' }];
