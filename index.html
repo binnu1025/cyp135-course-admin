@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>CYP135 課程報名 V8.59</title>
+  <title>CYP135 課程報名 V8.60</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#114D39">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1187,7 +1187,7 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
   </button>
   <div class="hd-home" role="button" tabindex="0" onclick="goHomeFromHeader()" onkeydown="handleHeaderHomeKey(event)" aria-label="回首頁">
-    <small>CYP135 課程系統 V8.59</small>
+    <small>CYP135 課程系統 V8.60</small>
     <h1 id="page-title">課程報名</h1>
   </div>
   <div class="hd-actions">
@@ -6400,15 +6400,16 @@ async function renderMasterAdminPage(forceRefresh) {
 }
 
 async function loadMasterAdminList(token, showSpinner) {
-  const pageToken = token || currentPageToken;
+  const pageToken = token || pageSeq;
   if (showSpinner !== false) showLoading('載入雁群總名冊');
   let data = null;
   try {
+    const activeFlock = masterAdminState.flock || '__ALL__';
     data = await post('searchMasterMembers', {
       userId,
       query: masterAdminState.query || '',
-      flock: masterAdminState.flock || '__ALL__',
-      limit: 80
+      flock: activeFlock,
+      limit: activeFlock === '__ALL__' ? 80 : 200
     }, 25000);
   } catch (err) {
     if (!isPageActive(pageToken, 'masterAdmin')) return;
@@ -6501,7 +6502,7 @@ function runMasterAdminSearch() {
   if (input) masterAdminState.query = input.value.trim();
   if (sel) masterAdminState.flock = sel.value;
   masterAdminState.editing = null;
-  loadMasterAdminList(currentPageToken, true);
+  loadMasterAdminList(pageSeq, true);
 }
 
 function openMasterFormNew() {
@@ -6618,7 +6619,7 @@ async function submitMasterForm() {
     lookupCache = {};
     lookupCacheAt = {};
     masterAdminState.editing = null;
-    await loadMasterAdminList(currentPageToken, false);
+    await loadMasterAdminList(pageSeq, false);
     showBoxMsg('master-msg', esc(res.message || '儲存完成。'), 'ok');
   } catch (err) {
     hideActionLock();
@@ -11839,7 +11840,7 @@ function renderPortalShell() {
    顏色欄留空即可讓某人暫時不參與分配。
 ═══════════════════════════════════════════════════════════════ */
 
-const SEAT_DIAG_VERSION = 'V8.59';
+const SEAT_DIAG_VERSION = 'V8.60';
 let sMembers = [];
 let sBigGroups = {};
 let sSeatBlocks = [{ zone: '', row: '', start: '', end: '' }];
