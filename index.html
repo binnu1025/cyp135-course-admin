@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>CYP135 課程報名 V8.56</title>
+  <title>CYP135 課程報名 V8.57</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#114D39">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -442,6 +442,18 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
 .bus-trip-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bus-trip-actions .btn{margin:0;height:38px;font-size:13.5px;font-weight:800}
 .bus-trip-actions .full{grid-column:1 / -1}
+.plat-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.plat-item{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #e4ddc9;border-radius:12px;background:#fffdf8;padding:10px 12px}
+.plat-left{min-width:0;flex:1}
+.plat-name-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.plat-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;border:1px solid rgba(0,0,0,.12)}
+.plat-name{font-size:15px;font-weight:900;color:#1d3b2a}
+.plat-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.plat-tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#eef5f0;color:#2d5a3d;white-space:nowrap}
+.plat-tag.seat{background:#f7f1df;color:#7d5c16}
+.plat-tag.muted{background:#f1efe8;color:#777}
+.plat-btns{display:flex;gap:6px;flex-shrink:0}
+.plat-btns .btn{width:auto;margin:0;height:32px;padding:0 11px;font-size:12.5px;font-weight:800;border-radius:8px}
 @media print{.bus-rc-controls,.bus-rc-preview{display:none !important}.bus-rc-sheet{border:none;padding:0;margin:0}.bus-rc-bus{break-inside:avoid;page-break-inside:avoid;margin-bottom:14px}}
 .bus-legs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .bus-leg{border:1px solid #e8e1d0;border-radius:9px;background:#fff;padding:7px 8px;min-width:0}
@@ -1164,7 +1176,7 @@ textarea{min-height:90px;resize:vertical;line-height:1.6}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
   </button>
   <div class="hd-home" role="button" tabindex="0" onclick="goHomeFromHeader()" onkeydown="handleHeaderHomeKey(event)" aria-label="回首頁">
-    <small>CYP135 課程系統 V8.56</small>
+    <small>CYP135 課程系統 V8.57</small>
     <h1 id="page-title">課程報名</h1>
   </div>
   <div class="hd-actions">
@@ -2493,6 +2505,7 @@ function renderMenu() {
       <button class="menu-item" onclick="toggleMenu(false);renderExternalImportPage()">外部名單匯入</button>
       <button class="menu-item" onclick="toggleMenu(false);renderSeatPage()">排座位</button>
       <button class="menu-item" onclick="toggleMenu(false);renderTicketGeneratorPage()">票券產生</button>
+      <button class="menu-item" onclick="toggleMenu(false);renderPlatinumAdminPage()">白金小組管理</button>
     `
     : '';
 
@@ -6127,6 +6140,221 @@ function renderExternalCourseList(courses, loadFailed) {
 // 保命規則（後端也擋一次）：不能改自己的角色、系統至少留一位會長。
 let permAdminData = null;
 let permAdminTab = 'line';
+
+/* ═══ 白金小組管理（會長限定）═══ */
+let platAdminState = { items: [], hasSeatColumns: true, query: '', editing: null };
+
+function syncPlatinumDataToClientCaches(data) {
+  if (!data) return;
+  if (Array.isArray(data.leaders)) {
+    if (initData) {
+      initData.leaders = data.leaders;
+      initData.platinumNames = data.leaders;
+    }
+    if (typeof busState !== 'undefined' && busState) busState.leaders = data.leaders;
+    if (typeof bindState !== 'undefined' && bindState) bindState.flockOptions = data.leaders;
+  }
+  if (Array.isArray(data.seatMembers) && initData) {
+    initData.seatMembers = data.seatMembers;
+  }
+  try {
+    localStorage.removeItem(ADMIN_CACHE_KEY);
+    localStorage.removeItem(PUBLIC_CACHE_KEY);
+  } catch (e) {}
+}
+
+async function renderPlatinumAdminPage(forceRefresh) {
+  const token = beginPage('platAdmin', '白金小組管理', true);
+  if (!isAdminUser) {
+    try { await ensureAdminData(!!forceRefresh); } catch (e) {}
+    if (!isPageActive(token, 'platAdmin')) return;
+    if (!isAdminUser) { renderNoAdminPage(); return; }
+  }
+  showLoading('載入白金小組名單');
+  let data = null;
+  try {
+    data = await post('getPlatinumAdminData', { userId }, 20000);
+  } catch (err) {
+    if (!isPageActive(token, 'platAdmin')) return;
+    stopLoading();
+    document.getElementById('app').innerHTML =
+      '<button class="btn btn-ghost" onclick="renderPortalPage()">← 返回首頁</button>' +
+      '<div class="card" style="margin-top:12px"><h2>載入失敗</h2><p class="meta">' + esc(err.message || err) + '</p>' +
+      '<button class="btn btn-sub" style="margin-top:10px" onclick="renderPlatinumAdminPage(true)">重新載入</button></div>';
+    return;
+  }
+  if (!isPageActive(token, 'platAdmin')) return;
+  stopLoading();
+  if (!data || data.status !== 'ok') {
+    document.getElementById('app').innerHTML =
+      '<button class="btn btn-ghost" onclick="renderPortalPage()">← 返回首頁</button>' +
+      '<div class="card" style="margin-top:12px"><h2>白金小組管理</h2><p class="meta">' + esc((data && data.message) || '載入失敗') + '</p></div>';
+    return;
+  }
+  platAdminState.items = data.items || [];
+  platAdminState.hasSeatColumns = !!data.hasSeatColumns;
+  platAdminState.editing = null;
+  syncPlatinumDataToClientCaches(data);
+  renderPlatinumAdminShell();
+}
+
+function renderPlatinumAdminShell() {
+  const items = platAdminState.items || [];
+  const seatCount = items.filter(x => x.inSeat).length;
+  const q = (platAdminState.query || '').trim().toLowerCase();
+  const filtered = q ? items.filter(x => (x.name || '').toLowerCase().includes(q) || (x.seatGroup || '').toLowerCase().includes(q)) : items;
+
+  const listHtml = filtered.length ? '<div class="plat-list">' + filtered.map(item => {
+    const dot = item.inSeat && item.seatColor
+      ? '<span class="plat-dot" style="background:' + esc(item.seatColor) + '"></span>'
+      : '';
+    const emoji = item.inSeat && item.seatEmoji ? '<span>' + esc(item.seatEmoji) + '</span>' : '';
+    const tags = [];
+    if (item.inDropdown) tags.push('<span class="plat-tag">報名下拉</span>');
+    if (item.inSeat) tags.push('<span class="plat-tag seat">台北135排座位' + (item.seatGroup ? '・大組' + esc(item.seatGroup) : '') + '</span>');
+    tags.push('<span class="plat-tag muted">名冊 ' + (Number(item.masterCount) || 0) + ' 人</span>');
+    return `<div class="plat-item">
+      <div class="plat-left">
+        <div class="plat-name-row">${dot}${emoji}<span class="plat-name">${esc(item.name)}</span></div>
+        <div class="plat-tags">${tags.join('')}</div>
+      </div>
+      <div class="plat-btns">
+        <button class="btn btn-sub" onclick="openPlatinumForm('${esc(item.name)}')">編輯</button>
+        <button class="btn btn-cancel-soft" onclick="removePlatinumGroup('${esc(item.name)}')">移除</button>
+      </div>
+    </div>`;
+  }).join('') + '</div>' : '<p class="meta" style="margin-top:10px">沒有符合的白金小組。</p>';
+
+  document.getElementById('app').innerHTML = `
+    <button class="btn btn-ghost" onclick="renderPortalPage()">← 返回首頁</button>
+    <div class="card" style="margin-top:12px">
+      <h2 style="margin-bottom:4px">白金小組管理</h2>
+      <p class="meta" style="margin:0 0 10px">共 <b>${items.length}</b> 個白金小組（其中 <b>${seatCount}</b> 位參與台北 135 排座位）。新增、修改、移除後會自動連動「上手白金名單」與全站下拉選單，免重開試算表。</p>
+      <div class="compact-actions">
+        <button class="btn btn-main" onclick="openPlatinumForm('')">＋ 新增白金小組</button>
+        <button class="btn btn-ghost" onclick="renderPlatinumAdminPage(true)">重新載入</button>
+      </div>
+      <div id="plat-form-slot">${platAdminState.editing ? renderPlatinumFormHtml(platAdminState.editing) : ''}</div>
+      <div class="searchbar" style="margin-top:12px"><input id="plat-search" placeholder="搜尋白金小組名稱或大組" value="${esc(platAdminState.query || '')}" oninput="platAdminState.query=this.value;renderPlatinumAdminShell()"></div>
+      <div id="plat-msg" class="msg"></div>
+      ${listHtml}
+    </div>`;
+}
+
+function openPlatinumForm(name) {
+  const found = name ? (platAdminState.items || []).find(x => x.name === name) : null;
+  platAdminState.editing = found
+    ? Object.assign({ originalName: found.name, syncLinked: true }, found)
+    : { originalName: '', name: '', inDropdown: true, inSeat: false, seatGroup: '', seatColor: '#2d5a3d', seatEmoji: '', syncLinked: true };
+  renderPlatinumAdminShell();
+  const el = document.getElementById('plat-name-input');
+  if (el) el.focus();
+}
+
+function closePlatinumForm() {
+  platAdminState.editing = null;
+  renderPlatinumAdminShell();
+}
+
+function onPlatinumSeatToggle(checked) {
+  const box = document.getElementById('plat-seat-fields');
+  if (box) box.style.display = checked ? '' : 'none';
+}
+
+function renderPlatinumFormHtml(ed) {
+  const isEdit = !!ed.originalName;
+  const colorVal = /^#[0-9a-f]{6}$/i.test(ed.seatColor || '') ? ed.seatColor : '#2d5a3d';
+  return `<div class="mini-section" style="margin-top:12px;border:1.5px solid #2d5a3d;border-radius:12px;padding:12px;background:#f7fbf8">
+    <div class="section-title" style="margin-top:0">${isEdit ? '編輯白金小組：' + esc(ed.originalName) : '新增白金小組'}</div>
+    <div class="field">
+      <label>白金／小組名稱（必填）</label>
+      <input id="plat-name-input" value="${esc(ed.name || '')}" placeholder="例如：陳緯宸">
+    </div>
+    <label class="bus-rc-opt" style="display:flex"><input type="checkbox" id="plat-in-dropdown" ${ed.inDropdown !== false ? 'checked' : ''}> 顯示於全站報名下拉選單（課程／加報／遊覽車／綁定）</label>
+    ${platAdminState.hasSeatColumns ? `
+      <label class="bus-rc-opt" style="display:flex"><input type="checkbox" id="plat-in-seat" ${ed.inSeat ? 'checked' : ''} onchange="onPlatinumSeatToggle(this.checked)"> 加入「台北 135 排座位」系統</label>
+      <div id="plat-seat-fields" style="display:${ed.inSeat ? '' : 'none'};margin-top:8px">
+        <div class="form-grid">
+          <div class="field"><label>大組（例如 A、B、C）</label><input id="plat-seat-group" value="${esc(ed.seatGroup || '')}" placeholder="A" maxlength="4"></div>
+          <div class="field"><label>代表圖示（Emoji，可空）</label><input id="plat-seat-emoji" value="${esc(ed.seatEmoji || '')}" placeholder="例如 🌿"></div>
+          <div class="field full"><label>代表顏色（排座位用）</label>
+            <div style="display:flex;align-items:center;gap:8px">
+              <input id="plat-seat-color-picker" type="color" value="${esc(colorVal)}" style="width:48px;height:40px;padding:2px;cursor:pointer" oninput="document.getElementById('plat-seat-color').value=this.value">
+              <input id="plat-seat-color" value="${esc(ed.seatColor || colorVal)}" placeholder="#2d5a3d" style="flex:1">
+            </div>
+          </div>
+        </div>
+      </div>` : ''}
+    ${isEdit ? '<label class="bus-rc-opt" style="display:flex;margin-top:8px"><input type="checkbox" id="plat-sync-linked" checked> 若有修改名稱，同步更新「雁群總名冊」與「LINE權限表」的舊名稱（不動歷史報名總表）</label>' : ''}
+    <div class="compact-actions" style="margin-top:10px">
+      <button class="btn btn-main" onclick="submitPlatinumForm()">儲存</button>
+      <button class="btn btn-ghost" onclick="closePlatinumForm()">取消</button>
+    </div>
+  </div>`;
+}
+
+async function submitPlatinumForm() {
+  const ed = platAdminState.editing || {};
+  const name = val('plat-name-input');
+  if (!name) return showBoxMsg('plat-msg', '請填寫白金小組名稱。', 'err');
+  const inDropdownEl = document.getElementById('plat-in-dropdown');
+  const inSeatEl = document.getElementById('plat-in-seat');
+  const syncEl = document.getElementById('plat-sync-linked');
+  const payload = {
+    userId,
+    originalName: ed.originalName || '',
+    name,
+    inDropdown: inDropdownEl ? !!inDropdownEl.checked : true,
+    inSeat: inSeatEl ? !!inSeatEl.checked : false,
+    seatGroup: val('plat-seat-group'),
+    seatColor: val('plat-seat-color'),
+    seatEmoji: val('plat-seat-emoji'),
+    syncLinked: syncEl ? !!syncEl.checked : true
+  };
+  showActionLock('正在儲存白金小組', '請稍候，正在寫入上手白金名單並同步快取。');
+  try {
+    const res = await post('savePlatinumGroup', payload, 30000);
+    hideActionLock();
+    if (!res || res.status !== 'ok') return showBoxMsg('plat-msg', esc((res && res.message) || '儲存失敗'), 'err');
+    platAdminState.items = res.items || [];
+    platAdminState.editing = null;
+    syncPlatinumDataToClientCaches(res);
+    renderPlatinumAdminShell();
+    showBoxMsg('plat-msg', esc(res.message || '已儲存。'), 'ok');
+  } catch (err) {
+    hideActionLock();
+    showBoxMsg('plat-msg', esc(err.message || err), 'err');
+  }
+}
+
+async function removePlatinumGroup(name) {
+  const item = (platAdminState.items || []).find(x => x.name === name);
+  const cnt = item ? (Number(item.masterCount) || 0) : 0;
+  const note = cnt > 0
+    ? '目前「雁群總名冊」有 ' + cnt + ' 人歸屬此組。移除後該組將不再出現在報名下拉選單與排座位名單（不會刪除歷史報名紀錄）。'
+    : '確定要從「上手白金名單」移除「' + name + '」嗎？（不會刪除歷史報名紀錄）';
+  const ok = await openConfirmDialog({
+    title: '移除白金小組',
+    message: note,
+    okText: '確定移除',
+    cancelText: '取消'
+  });
+  if (!ok) return;
+  showActionLock('正在移除白金小組', '請稍候，正在更新上手白金名單與快取。');
+  try {
+    const res = await post('deletePlatinumGroup', { userId, name }, 30000);
+    hideActionLock();
+    if (!res || res.status !== 'ok') return showBoxMsg('plat-msg', esc((res && res.message) || '移除失敗'), 'err');
+    platAdminState.items = res.items || [];
+    platAdminState.editing = null;
+    syncPlatinumDataToClientCaches(res);
+    renderPlatinumAdminShell();
+    showBoxMsg('plat-msg', esc(res.message || '已移除。'), 'ok');
+  } catch (err) {
+    hideActionLock();
+    showBoxMsg('plat-msg', esc(err.message || err), 'err');
+  }
+}
 
 async function renderPermissionAdminPage(forceRefresh) {
   const token = beginPage('permAdmin', '權限管理', true);
@@ -11162,6 +11390,7 @@ function renderPortalShell() {
       portalTile({ ico: TILE_ICO.import, title: '外部名單匯入', desc: '匯入外部報名資料', admin: true, onclick: 'renderExternalImportPage()' }),
       portalTile({ ico: TILE_ICO.classroom, title: '外部課程', desc: '匯入進來的課程名單與取消', admin: true, onclick: 'renderExternalCoursesPage()' }),
       portalTile({ ico: TILE_ICO.roster, title: '權限管理', desc: '系統權限與掃碼權限，不用開試算表', admin: true, onclick: 'renderPermissionAdminPage()' }),
+      portalTile({ ico: TILE_ICO.classroom, title: '白金小組管理', desc: '新增、修改、移除白金小組並全站連動', admin: true, onclick: 'renderPlatinumAdminPage()' }),
 
       portalTile({ ico: TILE_ICO.refresh, title: '清除前台快取', desc: '改完試算表後讓前台立即生效', admin: true, onclick: 'clearFrontendCourseCache()' })
     ];
@@ -11208,7 +11437,7 @@ function renderPortalShell() {
    顏色欄留空即可讓某人暫時不參與分配。
 ═══════════════════════════════════════════════════════════════ */
 
-const SEAT_DIAG_VERSION = 'V8.56';
+const SEAT_DIAG_VERSION = 'V8.57';
 let sMembers = [];
 let sBigGroups = {};
 let sSeatBlocks = [{ zone: '', row: '', start: '', end: '' }];
